@@ -1,0 +1,2338 @@
+<!DOCTYPE html>
+<!-- WeDO Plan v2.15 -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeDO Plan – Gemeinsam effizient geplant</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #333; min-height: 100vh; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── LOGIN ── */
+  #loginScreen {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #1565C0 0%, #1976D2 50%, #43A047 100%);
+    display: none; align-items: center; justify-content: center;
+  }
+  #loginScreen.active { display: flex; }
+  .login-box {
+    background: white; border-radius: 20px; padding: 40px 36px;
+    width: 400px; max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    display: flex; flex-direction: column; gap: 18px;
+    overflow: hidden;
+  }
+  .login-logo {
+    font-size: 32px; font-weight: 900; color: #1565C0;
+    letter-spacing: -1px; display: flex; align-items: center; justify-content: center;
+    gap: 4px;
+  }
+  .login-logo-dot { width: 8px; height: 8px; background: #43A047; border-radius: 50%; margin-bottom: 14px; }
+  .login-slogan { text-align: center; font-size: 13px; color: #90A4AE; margin-top: -10px; }
+  .login-title { font-size: 16px; font-weight: 700; color: #1A2840; text-align: center; }
+  .login-field { display: flex; flex-direction: column; gap: 5px; }
+  .login-label { font-size: 12px; font-weight: 700; color: #546E7A; }
+  .login-input {
+    border: 1.5px solid #E3EAF3; border-radius: 10px; padding: 11px 14px;
+    font-size: 14px; font-family: inherit; background: #F4F7FB; color: #1A2840;
+    outline: none; transition: border-color 0.15s;
+  }
+  .login-input:focus { border-color: #1976D2; background: white; }
+  .login-btn {
+    height: 48px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #1565C0, #1976D2);
+    color: white; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.15s;
+  }
+  .login-btn:hover { opacity: 0.9; }
+  .login-btn.green { background: linear-gradient(135deg, #2E7D32, #43A047); }
+  .login-divider { display: flex; align-items: center; gap: 10px; }
+  .login-divider hr { flex: 1; border: none; border-top: 1px solid #E3EAF3; }
+  .login-divider span { font-size: 12px; color: #B0BEC5; }
+  .login-error { background: #FEE2E2; color: #C0392B; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; display: none; }
+  .login-switch { text-align: center; font-size: 13px; color: #90A4AE; }
+  .login-switch a { color: #1976D2; cursor: pointer; font-weight: 700; text-decoration: none; }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #1565C0 0%, #1976D2 60%, #2196F3 100%);
+    padding: 12px 24px; display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 2px 12px rgba(21,101,192,0.25);
+  }
+  .header-logo { font-size: 22px; font-weight: 800; color: white; letter-spacing: -0.5px; display: flex; align-items: center; }
+  .logo-dot { width: 6px; height: 6px; background: #43A047; border-radius: 50%; margin-left: 2px; margin-bottom: 10px; }
+  .header-sep { width: 1px; height: 24px; background: rgba(255,255,255,0.25); }
+  .nav-btn {
+    background: rgba(255,255,255,0.18); border: none; border-radius: 8px;
+    padding: 6px 14px; color: white; font-size: 13px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.15s; white-space: nowrap;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.28); }
+  .nav-btn.green { background: #43A047; }
+  .nav-btn.green:hover { background: #388E3C; }
+  .nav-btn.red { background: rgba(229,57,53,0.8); }
+  .header-center { flex: 1; text-align: center; }
+  .header-kw { font-size: 16px; font-weight: 800; color: white; }
+  .header-date { font-size: 11px; color: rgba(255,255,255,0.75); }
+  .header-spacer { flex: 1; }
+  .sync-badge {
+    background: #E8F5E9; color: #2E7D32; border: 1px solid #C8E6C9;
+    border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .sync-badge.saving { background: #FFF8E1; color: #F57F17; border-color: #FFE082; }
+  .sync-badge.error { background: #FEE2E2; color: #C0392B; border-color: #FFCDD2; }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 24px;
+    background: white; border-bottom: 1px solid #dce3ec; flex-wrap: wrap;
+  }
+  .toolbar-btn {
+    padding: 8px 16px; border-radius: 6px; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .tb-green { background: #43A047; color: white; }
+  .tb-green:hover { background: #388E3C; }
+  .tb-blue { background: #1565C0; color: white; }
+  .tb-blue:hover { background: #1251A3; }
+  .filter-select {
+    padding: 7px 12px; border: 1.5px solid #ced4da; border-radius: 6px;
+    font-size: 13px; font-weight: 600; background: white; color: #374151;
+  }
+  .toolbar-sep { width: 1px; height: 28px; background: #dee2e6; flex-shrink: 0; }
+  .weekend-toggle { display: flex; gap: 6px; margin-left: auto; }
+  .wknd-btn {
+    padding: 7px 14px; border-radius: 6px; border: 1.5px solid #ced4da;
+    background: white; font-size: 13px; font-weight: 700; cursor: pointer; color: #6c757d; transition: all 0.15s;
+  }
+  .wknd-btn.active { background: #E3F2FD; border-color: #1976D2; color: #1565C0; }
+
+  /* ── KW ÜBERSICHT ── */
+  #kwScreen { padding-bottom: 40px; }
+  .kw-hero {
+    background: linear-gradient(125deg, #1f3d5b 0%, #1976D2 55%, #2196F3 100%);
+    color: white; padding: 20px 24px; margin-bottom: 16px;
+  }
+  .kw-hero-title { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .kw-hero-sub { font-size: 14px; opacity: 0.85; }
+  .kw-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    padding: 0 24px 16px;
+  }
+  .kw-stat {
+    background: white; border: 1px solid #d8e1eb; border-radius: 10px; padding: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .kw-stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #677483; margin-bottom: 4px; }
+  .kw-stat-value { font-size: 24px; font-weight: 800; color: #1e2b39; }
+  .kw-toolbar { display: flex; gap: 10px; padding: 0 24px 12px; align-items: center; }
+  .kw-jahr-btn {
+    padding: 8px 16px; border-radius: 6px; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+  }
+  .kw-jahr-btn.active { background: #1565C0; color: white; }
+  .kw-jahr-btn.inactive { background: #E3EAF3; color: #546E7A; }
+  .kw-jahr-btn.inactive:hover { background: #D0DAE8; }
+  .kw-legend { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .kw-legend-chip {
+    display: flex; align-items: center; gap: 5px;
+    border: 1px solid #d8e0e8; background: white; border-radius: 20px;
+    padding: 4px 10px; font-size: 12px; color: #415366; font-weight: 600;
+  }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .kw-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 24px; }
+  .kw-card {
+    background: white; border: 1.5px solid #E3EAF3; border-radius: 10px;
+    padding: 14px 16px; cursor: pointer; transition: all 0.15s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  }
+  .kw-card:hover { border-color: #90A4AE; transform: translateX(2px); }
+  .kw-card.aktuelle { background: #5cb85c; border-color: #4cae4c; box-shadow: 0 4px 12px rgba(92,184,92,0.3); }
+  .kw-card.naechste { background: #E3F2FD; border-color: #1976D2; }
+  .kw-card.vergangen { background: #f1f3f5; border-color: #d6dbe1; }
+  .kw-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+  .kw-card-title { font-size: 15px; font-weight: 800; color: #1f2e3d; }
+  .kw-card.aktuelle .kw-card-title { color: white; }
+  .kw-card.naechste .kw-card-title { color: #1565C0; }
+  .kw-card.vergangen .kw-card-title { color: #7d8791; }
+  .kw-card-range { font-size: 12px; color: #4f5f6f; font-weight: 600; }
+  .kw-card.aktuelle .kw-card-range { color: rgba(255,255,255,0.85); }
+  .kw-badge {
+    font-size: 10px; font-weight: 800; border-radius: 20px; padding: 3px 8px;
+    background: white; color: #2f7d32; border: 1px solid #c5e6c5; white-space: nowrap;
+  }
+  .kw-badge.blau { color: #1565C0; border-color: #BBDEFB; }
+
+  /* ── WOCHENPLANUNG TABLE ── */
+  #planScreen { padding-bottom: 40px; }
+  .table-wrap { padding: 16px 24px 40px; overflow-x: auto; }
+  .plan-table {
+    width: 100%; border-collapse: collapse; background: white;
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06); min-width: 700px;
+    table-layout: fixed;
+  }
+  .plan-table col { width: auto; }
+  .plan-table thead th {
+    background: linear-gradient(180deg, #43A047 0%, #388E3C 100%);
+    color: white; font-size: 14px; font-weight: 700;
+    padding: 12px 14px; text-align: center;
+    border-right: 1px solid rgba(255,255,255,0.15);
+  }
+  .plan-table thead th:last-child { border-right: none; }
+  .th-day { font-size: 16px; font-weight: 800; }
+  .th-date { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+  .th-today { background: linear-gradient(180deg, #E65100 0%, #BF360C 100%) !important; }
+  .plan-table tbody td {
+    padding: 10px; border-right: 1px solid #eef2f5;
+    border-bottom: 1px solid #eef2f5; vertical-align: top; min-width: 160px;
+    transition: height 0.1s ease;
+  }
+  .plan-table tbody tr { height: 1px; } /* Allows td height:100% to work */
+  .cell-inner { min-height: 80px; }
+  .plan-table tbody td:last-child { border-right: none; }
+  .plan-table tbody td.weekend-col { background: #FAFBFC; }
+  .plan-table tbody td.today-col { background: #FFF8F0; }
+  .cell-inner { display: flex; flex-direction: column; gap: 5px; min-height: 80px; }
+  .cell-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .bauleiter-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #E3EAF3; border-radius: 5px; padding: 2px 8px;
+    font-size: 11px; font-weight: 800; color: #34495E; min-height: 22px;
+  }
+  .bauleiter-tag.empty { background: #F1F3F5; color: #B0BEC5; font-style: italic; font-weight: 500; }
+  .del-btn { background: none; border: none; color: #ccc; font-size: 15px; cursor: pointer; padding: 1px 3px; transition: color 0.12s; }
+  .del-btn:hover { color: #c0392b; }
+  .field-lbl { font-size: 10px; font-weight: 800; color: #90A4AE; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 1px; }
+  .ma-wrap { position: relative; }
+  .ma-field, .auf-field {
+    width: 100%; border: 1px solid #dde3eb; border-radius: 5px;
+    padding: 5px 7px; font-size: 12px; font-family: inherit;
+    resize: none; background: white; color: #1e2b39;
+    line-height: 1.4; min-height: 32px; overflow-y: hidden;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .ma-field:focus, .auf-field:focus { border-color: #1976D2; outline: none; background: #EAF1FB; }
+  .auf-field { min-height: 44px; }
+  .sug-box {
+    position: absolute; top: calc(100% + 2px); left: 0; right: 0;
+    background: white; border: 1px solid #c5d5e8; border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 300;
+    padding: 5px; display: flex; flex-wrap: wrap; gap: 4px;
+  }
+  .sug-box.hidden { display: none; }
+  .sug-chip {
+    background: #EEF4FB; border: 1px solid #C7D3DF; border-radius: 20px;
+    padding: 2px 9px; font-size: 11px; font-weight: 600; color: #24405E; cursor: pointer;
+  }
+  .sug-chip:hover { background: #D5E6F7; }
+  .add-kol-row td { padding: 10px 24px; border-bottom: 1px solid #eef2f5; }
+  .add-kol-btn {
+    width: 100%; background: #F0FBF4; border: 1.5px dashed #A5D6A7;
+    border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 700;
+    color: #2E7D32; cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .add-kol-btn:hover { background: #E8F5E9; }
+  .free-row td { padding: 8px 10px; border-right: 1px solid #eef2f5; border-top: 1px dashed #dee2e6; vertical-align: top; }
+  .free-row td:last-child { border-right: none; }
+  .free-title { font-size: 10px; font-weight: 800; color: #90A4AE; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .free-names { display: flex; flex-wrap: wrap; gap: 4px; }
+  .free-chip { background: #F1F3F5; border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 600; color: #4A5568; }
+
+  /* ── LOADING ── */
+  .loading { text-align: center; padding: 60px 20px; color: #90A4AE; font-size: 15px; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid #E3EAF3;
+    border-top-color: #1976D2; border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── FOOTER ── */
+  .footer { text-align: center; padding: 14px; font-size: 12px; color: #90A4AE; border-top: 1px solid #E3EAF3; background: white; margin-top: 10px; }
+
+
+  /* ── ABWESENHEIT ROWS ── */
+  .abw-field {
+    width: 100%; border: 1px solid #dde3eb; border-radius: 5px;
+    padding: 5px 7px; font-size: 12px; font-family: inherit;
+    resize: none; background: white; color: #1e2b39;
+    line-height: 1.4; min-height: 32px; overflow-y: hidden;
+    transition: border-color 0.15s;
+  }
+  .urlaub-td .abw-field:focus { border-color: #F57F17; outline: none; background: #FFFBF0; }
+  .krank-td .abw-field:focus { border-color: #E53935; outline: none; background: #FFF5F5; }
+  .doppelt-verplant { background: #FFF3CD !important; border: 2px solid #FF6B35 !important; }
+  .doppelt-badge {
+    background: #FF6B35; color: white; font-size: 10px; font-weight: 800;
+    border-radius: 4px; padding: 1px 5px; margin-left: 4px;
+  }
+  .abw-row td { border-bottom: 1px solid #eef2f5; border-right: 1px solid #eef2f5; padding: 8px 10px; vertical-align: top; }
+  .abw-row td:last-child { border-right: none; }
+  .abw-td { min-width: 160px; }
+  .abw-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
+  .urlaub-td { background: #FFF9EC !important; }
+  .urlaub-td .abw-label { color: #F57F17; }
+  .krank-td { background: #FEF2F2 !important; }
+  .krank-td .abw-label { color: #C0392B; }
+  .abw-names { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
+  .abw-chip { border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+  .abw-chip.u { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+  .abw-chip.k { background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
+  .abw-empty { color: #D1D5DB; font-size: 12px; }
+
+  /* ── URLAUB KALENDER in Stammdaten ── */
+  .urlaub-ma-block { background: white; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; border: 1px solid #E3EAF3; }
+  .urlaub-ma-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; cursor: pointer; background: #F4F7FB; transition: background 0.12s; }
+  .urlaub-ma-header:hover { background: #E8F0F8; }
+  .urlaub-ma-name { font-size: 14px; font-weight: 700; color: #1e2b39; }
+  .urlaub-ma-summary { font-size: 12px; color: #90A4AE; display: flex; gap: 10px; }
+  .urlaub-ma-summary span { display: flex; align-items: center; gap: 3px; }
+  .urlaub-ma-body { display: none; padding: 12px 16px; }
+  .urlaub-ma-body.open { display: block; }
+  .urlaub-monat-block { margin-bottom: 12px; }
+  .urlaub-monat-header { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #90A4AE; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .urlaub-monat-header:hover { color: #546E7A; }
+  .urlaub-monat-body { display: none; }
+  .urlaub-monat-body.open { display: flex; flex-wrap: wrap; gap: 4px; }
+  .urlaub-tag {
+    width: 36px; height: 36px; border-radius: 6px; border: 1.5px solid #E3EAF3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; cursor: pointer; background: white;
+    color: #546E7A; transition: all 0.12s; position: relative;
+  }
+  .urlaub-tag:hover { border-color: #1976D2; background: #EAF1FB; }
+  .urlaub-tag.u { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
+  .urlaub-tag.k { background: #FEE2E2; border-color: #EF4444; color: #991B1B; }
+  .urlaub-tag.we { background: #F8F9FA; color: #CED4DA; cursor: default; border-color: #F0F0F0; }
+  .urlaub-tag.vergangen { opacity: 0.4; }
+  .typ-picker { position: absolute; top: 100%; left: 0; z-index: 400; background: white; border: 1px solid #E3EAF3; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); padding: 6px; display: flex; gap: 5px; white-space: nowrap; }
+  .typ-btn { padding: 5px 12px; border-radius: 5px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .typ-btn.u { background: #FEF3C7; color: #92400E; }
+  .typ-btn.k { background: #FEE2E2; color: #991B1B; }
+  .typ-btn.del { background: #F1F3F5; color: #6c757d; }
+
+  /* ── STAMMDATEN ── */
+  .sd-tab {
+    padding: 12px 20px; border: none; background: none; cursor: pointer;
+    font-size: 14px; font-weight: 700; color: #6c757d;
+    border-bottom: 3px solid transparent; transition: all 0.15s; font-family: inherit;
+  }
+  .sd-tab.active { color: #1565C0; border-bottom-color: #1565C0; }
+  .sd-tab:hover { color: #1565C0; }
+  .ma-table {
+    width: 100%; border-collapse: collapse; background: white;
+    border-radius: 10px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  .ma-table th {
+    background: #F4F7FB; padding: 11px 14px; text-align: left;
+    font-size: 12px; font-weight: 800; color: #546E7A; text-transform: uppercase;
+    letter-spacing: 0.4px; border-bottom: 1.5px solid #E3EAF3;
+  }
+  .ma-table td {
+    padding: 11px 14px; border-bottom: 1px solid #f0f4f8;
+    font-size: 13px; color: #1e2b39; vertical-align: middle;
+  }
+  .ma-table tr:last-child td { border-bottom: none; }
+  .ma-table tr:hover td { background: #F8FAFC; }
+  .aktiv-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 700;
+  }
+  .aktiv-badge.ja { background: #E8F5E9; color: #2E7D32; }
+  .aktiv-badge.nein { background: #FEE2E2; color: #C0392B; }
+  .rolle-badge {
+    display: inline-flex; border-radius: 20px; padding: 2px 9px;
+    font-size: 11px; font-weight: 700; background: #E3F2FD; color: #1565C0;
+  }
+  .rolle-badge.admin { background: #F3E5F5; color: #7B1FA2; }
+  .rolle-badge.assistent { background: #E8F5E9; color: #2E7D32; }
+  .edit-btn {
+    padding: 4px 10px; border-radius: 5px; border: 1px solid #dde3eb;
+    background: white; font-size: 12px; font-weight: 600; cursor: pointer;
+    color: #546E7A; transition: all 0.12s;
+  }
+  .edit-btn:hover { background: #E3F2FD; border-color: #1976D2; color: #1565C0; }
+  .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; }
+  .modal-bg.open { display:flex; }
+  .modal-box { background:white; border-radius:14px; padding:28px; width:460px; max-width:95vw; box-shadow:0 10px 40px rgba(0,0,0,0.2); display:flex; flex-direction:column; gap:16px; }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; }
+  .modal-title { font-size:18px; font-weight:800; color:#1e2b39; }
+  .modal-close { background:#f1f3f5; border:none; border-radius:8px; width:32px; height:32px; font-size:18px; cursor:pointer; color:#555; display:flex; align-items:center; justify-content:center; }
+  .modal-close:hover { background:#e2e6ea; }
+  .modal-btn { padding:10px 24px; border:none; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; }
+  .modal-btn-ok { background:#43A047; color:white; }
+  .modal-btn-ok:hover { background:#388E3C; }
+  .modal-btn-cancel { background:#e2e6ea; color:#495057; }
+
+  @media print {
+    .header .nav-btn, .toolbar, .del-btn, .add-kol-row, .footer, .sug-box { display: none !important; }
+    body { background: white; }
+    .table-wrap { padding: 0; }
+    .plan-table { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN SCREEN ══ -->
+<div id="loginScreen" class="screen active">
+  <div class="login-box">
+    <div class="login-logo">WeDO<div class="login-logo-dot"></div><span style="font-size:22px;font-weight:700;color:#1565C0">Plan</span></div>
+    <div class="login-slogan">Gemeinsam effizient geplant</div>
+    <div id="loginError" class="login-error"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm" style="display:flex;flex-direction:column;gap:14px">
+      <div class="login-title">Einloggen</div>
+      <div class="login-field">
+        <div class="login-label">Benutzername</div>
+        <input class="login-input" id="loginUsername" placeholder="z. B. MMustermann" autocomplete="username" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Passwort</div>
+        <input class="login-input" type="password" id="loginPassword" placeholder="Passwort" autocomplete="current-password" />
+      </div>
+      <button class="login-btn" onclick="doLogin()">Einloggen</button>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" style="display:none;flex-direction:column;gap:14px">
+      <div class="login-title">Neuen Betrieb anlegen</div>
+      <div class="login-field">
+        <div class="login-label">Betriebsname *</div>
+        <input class="login-input" id="regBetrieb" placeholder="z. B. WISAG WGL Mitteldeutschland" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">PLZ</div>
+        <input class="login-input" id="regPlz" placeholder="06217" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Stadt</div>
+        <input class="login-input" id="regStadt" placeholder="Merseburg" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Dein Name *</div>
+        <input class="login-input" id="regName" placeholder="Vorname Nachname" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">E-Mail *</div>
+        <input class="login-input" type="email" id="regEmail" placeholder="name@firma.de" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Passwort *</div>
+        <input class="login-input" type="password" id="regPassword" placeholder="Mindestens 6 Zeichen" />
+      </div>
+      <button class="login-btn green" onclick="doRegister()">Betrieb anlegen & starten</button>
+      <div class="login-switch"><a onclick="showLogin()">← Zurück zum Login</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ KW ÜBERSICHT SCREEN ══ -->
+<div id="kwScreen" class="screen">
+  <div class="header">
+    <div class="header-logo">WeDO<div class="logo-dot"></div><span style="font-size:15px;font-weight:700">Plan</span></div>
+    <div class="header-sep"></div>
+    <div style="flex:1">
+      <div id="kwHeaderBetrieb" style="font-size:15px;font-weight:800;color:white"></div>
+      <div id="kwHeaderUser" style="font-size:11px;color:rgba(255,255,255,0.75)"></div>
+    </div>
+    <div class="header-spacer"></div>
+    <button class="nav-btn" onclick="showStammdaten()">👥 Stammdaten</button>
+    <button class="nav-btn" onclick="doLogout()">Abmelden</button>
+  </div>
+  <div id="kwContent">
+    <div class="loading"><div class="spinner"></div>Lade Kalenderwochen...</div>
+  </div>
+</div>
+
+<!-- ══ WOCHENPLANUNG SCREEN ══ -->
+<div id="planScreen" class="screen">
+  <div class="header">
+    <div class="header-logo">WeDO<div class="logo-dot"></div><span style="font-size:15px;font-weight:700">Plan</span></div>
+    <div class="header-sep"></div>
+    <button class="nav-btn" onclick="showKW()">← KW-Übersicht</button>
+    <div class="header-center">
+      <div class="header-kw" id="planHeaderKW"></div>
+      <div class="header-date" id="planHeaderDate"></div>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="sync-badge" id="syncBadge">✓ Gespeichert</div>
+    <button class="nav-btn" onclick="window.print()">🖨 Drucken</button>
+  </div>
+  <div class="toolbar">
+    <button class="toolbar-btn tb-green" onclick="addKolonne()">+ Kolonne anlegen</button>
+    <button class="toolbar-btn tb-blue" onclick="alleZurFolgewoche()">→ Alle zur Folgewoche</button>
+    <div class="toolbar-sep"></div>
+    <select class="filter-select" id="blFilter" onchange="renderPlan()">
+      <option value="">Alle Disponenten</option>
+    </select>
+    <div class="weekend-toggle">
+      <button class="wknd-btn" id="btnSa" onclick="toggleWE('sa')">Samstag</button>
+      <button class="wknd-btn" id="btnSo" onclick="toggleWE('so')">Sonntag</button>
+    </div>
+  </div>
+  <div id="doppeltWarning" style="display:none;background:#FFF3CD;border-left:4px solid #FF6B35;padding:10px 24px;font-size:13px;font-weight:600;color:#7D3C00"></div>
+  <div id="planContent">
+    <div class="loading"><div class="spinner"></div>Lade Wochenplan...</div>
+  </div>
+  <div class="footer">© 2026 WeDO Plan – Digitale Wochenplanung · Alle Rechte vorbehalten</div>
+</div>
+
+<!-- ══ BETRIEB ANLEGEN SCREEN ══ -->
+<div id="betriebAnlegenScreen" class="screen">
+  <div style="min-height:100vh;background:linear-gradient(160deg,#1565C0 0%,#1976D2 50%,#43A047 100%);display:flex;align-items:center;justify-content:center">
+    <div class="login-box">
+      <div class="login-logo">WeDO<div class="login-logo-dot"></div><span style="font-size:22px;font-weight:700;color:#1565C0">Plan</span></div>
+      <div class="login-slogan">Gemeinsam effizient geplant</div>
+      <div class="login-title">Betrieb anlegen</div>
+      <div style="font-size:13px;color:#90A4AE;text-align:center;margin-top:-8px">Willkommen! Bitte legen Sie zuerst Ihren Betrieb an.</div>
+      <div id="betriebError" class="login-error"></div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="login-field">
+          <div class="login-label">Betriebsname *</div>
+          <input class="login-input" id="neuBetriebName" placeholder="z. B. WISAG WGL Mitteldeutschland" />
+        </div>
+        <div class="login-field">
+          <div class="login-label">PLZ</div>
+          <input class="login-input" id="neuBetriebPlz" placeholder="06217" />
+        </div>
+        <div class="login-field">
+          <div class="login-label">Stadt</div>
+          <input class="login-input" id="neuBetriebStadt" placeholder="Merseburg" />
+        </div>
+        <button class="login-btn green" onclick="saveBetriebAnlegen()">Betrieb anlegen & starten</button>
+        <button class="login-btn" style="background:#e2e6ea;color:#495057" onclick="doLogout()">Abmelden</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ STAMMDATEN SCREEN ══ -->
+<div id="stammdatenScreen" class="screen">
+  <div class="header">
+    <div class="header-logo">WeDO<div class="logo-dot"></div><span style="font-size:15px;font-weight:700">Plan</span></div>
+    <div class="header-sep"></div>
+    <button class="nav-btn" onclick="showKW()">← Übersicht</button>
+    <div style="flex:1;text-align:center">
+      <div style="font-size:15px;font-weight:800;color:white">Stammdaten</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.75)" id="sdBetriebName"></div>
+    </div>
+    <div class="header-spacer"></div>
+  </div>
+
+  <div style="display:flex;background:white;border-bottom:1px solid #dce3ec;padding:0 24px;overflow-x:auto">
+    <button class="sd-tab active" id="tabMA" onclick="switchTab('ma')">👷 Mitarbeiter</button>
+    <button class="sd-tab" id="tabFuhrpark" onclick="switchTab('fuhrpark')">🚛 Fuhrpark</button>
+    <button class="sd-tab" id="tabAdmin" onclick="switchTab('admin')">👥 Administratoren</button>
+    <button class="sd-tab" id="tabBetrieb" onclick="switchTab('betrieb')">🏢 Betrieb</button>
+    <button class="sd-tab" id="tabUrlaub" onclick="switchTab('urlaub')">🏖️ Urlaub & Krank</button>
+  </div>
+
+  <!-- Mitarbeiter Tab -->
+  <div id="sdTabMA" style="padding:20px">
+    <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
+      <button class="toolbar-btn tb-green" onclick="openMAModal()">+ Mitarbeiter anlegen</button>
+      <input id="maSearch" class="filter-select" placeholder="🔍 Name suchen..." oninput="filterMAList()" style="min-width:200px"/>
+      <span id="maCount" style="font-size:13px;color:#90A4AE;margin-left:auto"></span>
+    </div>
+    <div id="maList"></div>
+  </div>
+
+  <!-- Fuhrpark Tab -->
+  <div id="sdTabFuhrpark" style="padding:20px;display:none">
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="toolbar-btn tb-green" onclick="openFzModal()">+ Fahrzeug anlegen</button>
+    </div>
+    <div id="fzList"></div>
+  </div>
+
+  <!-- Administratoren Tab -->
+  <div id="sdTabAdmin" style="padding:20px;display:none">
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      <button class="toolbar-btn tb-blue" id="btnBenutzerEinladen" onclick="openAdminModal()">+ Benutzer einladen</button>
+    </div>
+    <div id="adminList"></div>
+  </div>
+
+  <!-- Betrieb Tab -->
+  <div id="sdTabBetrieb" style="padding:20px;display:none">
+    <div style="max-width:500px;display:flex;flex-direction:column;gap:14px">
+      <div style="font-size:16px;font-weight:800;color:#1e2b39;margin-bottom:4px">Betriebsdaten</div>
+      <div class="login-field">
+        <div class="login-label">Betriebsname</div>
+        <input class="login-input" id="betriebNameEdit" placeholder="Betriebsname" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Straße + Hausnummer</div>
+        <input class="login-input" id="betriebStrasse" placeholder="Musterstraße 1" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px">
+        <div class="login-field">
+          <div class="login-label">PLZ</div>
+          <input class="login-input" id="betriebPlz" placeholder="06217" />
+        </div>
+        <div class="login-field">
+          <div class="login-label">Stadt</div>
+          <input class="login-input" id="betriebStadt" placeholder="Merseburg" />
+        </div>
+      </div>
+      <button class="login-btn" onclick="saveBetrieb()">💾 Betriebsdaten speichern</button>
+      <div id="betriebSaveMsg" style="display:none;color:#2E7D32;font-size:13px;font-weight:700">✓ Gespeichert!</div>
+    </div>
+  </div>
+
+  <!-- Urlaub & Krank Tab -->
+  <div id="sdTabUrlaub" style="padding:20px;display:none">
+    <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
+      <div style="font-size:13px;color:#546E7A;font-weight:600">Klick auf einen Tag → U (Urlaub) oder K (Krank) setzen</div>
+      <select class="filter-select" id="urlaubJahrSelect" onchange="renderUrlaubTab()" style="margin-left:auto">
+        <option value="2026">2026</option>
+        <option value="2027">2027</option>
+        <option value="2025">2025</option>
+      </select>
+    </div>
+    <div id="urlaubList"></div>
+  </div>
+</div>
+
+<!-- Modal: Mitarbeiter anlegen/bearbeiten -->
+<div class="modal-bg" id="maModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="maModalTitle">Mitarbeiter anlegen</div>
+      <button class="modal-close" onclick="closeMAModal()">✕</button>
+    </div>
+    <input type="hidden" id="maEditId" />
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:10px">
+        <div class="login-field" style="flex:1">
+          <div class="login-label">Nachname *</div>
+          <input class="login-input" id="maNachname" placeholder="Gerber" />
+        </div>
+        <div class="login-field" style="flex:1">
+          <div class="login-label">Vorname *</div>
+          <input class="login-input" id="maVorname" placeholder="Mario" />
+        </div>
+      </div>
+      <div class="login-field">
+        <div class="login-label">Disponent</div>
+        <select class="login-input" id="maBauleiter">
+          <option value="">— kein Disponent —</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="login-field">
+          <div class="login-label">Eintritt</div>
+          <input class="login-input" type="date" id="maEintritt" />
+        </div>
+        <div class="login-field">
+          <div class="login-label">Austritt</div>
+          <input class="login-input" type="date" id="maAustritt" />
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="checkbox" id="maAktiv" checked style="width:18px;height:18px;cursor:pointer" />
+        <label for="maAktiv" style="font-size:14px;font-weight:600;cursor:pointer">Aktiv</label>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button class="modal-btn modal-btn-cancel" onclick="closeMAModal()">Abbrechen</button>
+      <button class="modal-btn modal-btn-ok" onclick="saveMA()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Fahrzeug anlegen/bearbeiten -->
+<div class="modal-bg" id="fzModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="fzModalTitle">Fahrzeug anlegen</div>
+      <button class="modal-close" onclick="closeFzModal()">✕</button>
+    </div>
+    <input type="hidden" id="fzEditId" />
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="login-field">
+        <div class="login-label">Kennzeichen *</div>
+        <input class="login-input" id="fzKennzeichen" placeholder="HAL-WG 123" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Typ</div>
+        <select class="login-input" id="fzTyp">
+          <option value="">— Typ wählen —</option>
+          <option>Transporter</option>
+          <option>Kleintransporter</option>
+          <option>LKW</option>
+          <option>Anhänger</option>
+          <option>PKW</option>
+          <option>Sonstiges</option>
+        </select>
+      </div>
+      <div class="login-field">
+        <div class="login-label">Zugeordneter Disponent</div>
+        <select class="login-input" id="fzDisponent">
+          <option value="">— kein Disponent —</option>
+        </select>
+      </div>
+      <div class="login-field">
+        <div class="login-label">TÜV-Datum</div>
+        <input class="login-input" type="date" id="fzTuev" />
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="checkbox" id="fzAktiv" checked style="width:18px;height:18px;cursor:pointer" />
+        <label for="fzAktiv" style="font-size:14px;font-weight:600;cursor:pointer">Aktiv</label>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button class="modal-btn modal-btn-cancel" onclick="closeFzModal()">Abbrechen</button>
+      <button class="modal-btn modal-btn-ok" onclick="saveFz()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Admin/Benutzer einladen -->
+<div class="modal-bg" id="adminModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="adminModalTitle">Benutzer einladen</div>
+      <button class="modal-close" onclick="closeAdminModal()">✕</button>
+    </div>
+    <input type="hidden" id="adminEditId" />
+    <div style="background:#E8F5E9;border-radius:8px;padding:10px 14px;font-size:13px;color:#2E7D32;margin-bottom:4px">
+      💡 Benutzername und Passwort direkt vergeben — kein E-Mail nötig!
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="login-field">
+        <div class="login-label">Name *</div>
+        <input class="login-input" id="adminName" placeholder="Vorname Nachname" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Benutzername * <span style="color:#90A4AE;font-weight:400">(für Login)</span></div>
+        <input class="login-input" id="adminUsername" placeholder="z. B. MMustermann" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Passwort *</div>
+        <input class="login-input" type="password" id="adminPw" placeholder="Passwort vergeben" />
+      </div>
+      <div class="login-field">
+        <div class="login-label">Rolle</div>
+        <select class="login-input" id="adminRolle">
+          <option value="disponent">Disponent</option>
+          <option value="assistent">Assistent</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button class="modal-btn modal-btn-cancel" onclick="closeAdminModal()">Abbrechen</button>
+      <button class="modal-btn modal-btn-ok" onclick="saveAdmin()">Einladen</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ══ SUPABASE INIT ══════════════════════════════════════════
+const SUPABASE_URL = 'https://afvxekqozthrqutxargc.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFmdnhla3FvenRocnF1dHhhcmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1NzM1NTEsImV4cCI6MjA5ODE0OTU1MX0.7x3br1xUDBPGuh5sdfVxzjJ2djdFJd2vxLtCVzHKzUc';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ══ APP STATE ══════════════════════════════════════════════
+let currentUser = null;
+let currentBetrieb = null;
+let currentBetriebId = null;
+let alleMitarbeiter = [];
+let alleBauleiter = [];
+let currentKW = null;
+let currentYear = new Date().getFullYear();
+let selectedYear = currentYear;
+let showSa = false, showSo = false;
+let kolonnen = [];    // { id, col_id, bauleiter_name, tage: { '2026-06-22': {ma, aufgabe, erledigt, eintrag_id} } }
+let abwesenheitenWoche = [];  // Abwesenheiten der aktuellen Woche
+let saveTimer = null;
+let nextColId = 1;
+let currentUserBenutzername = null;
+let currentBenId = null;
+let alleFahrzeuge = [];
+
+// ══ HELPERS ════════════════════════════════════════════════
+function toLocalDateStr(d) {
+  // Immer lokale Zeit verwenden, nie UTC — verhindert Zeitzone-Bug
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getKWDates(year, kw) {
+  const jan4 = new Date(year, 0, 4);
+  const dow = jan4.getDay() || 7;
+  const mo = new Date(year, 0, 4);
+  mo.setDate(jan4.getDate() - dow + 1 + (kw-1)*7);
+  const keys=['mo','di','mi','do','fr','sa','so'];
+  const short=['Mo','Di','Mi','Do','Fr','Sa','So'];
+  const result={};
+  keys.forEach((k,i)=>{
+    const d = new Date(mo.getFullYear(), mo.getMonth(), mo.getDate()+i);
+    result[k]={
+      short:short[i],
+      fmt:`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`,
+      dateStr: toLocalDateStr(d),
+      date: d
+    };
+  });
+  return result;
+}
+
+function getCurrentKW(year) {
+  const now = new Date();
+  const y = year || now.getFullYear();
+  const jan4 = new Date(y, 0, 4);
+  const dow = jan4.getDay() || 7;
+  const w1mo = new Date(jan4); w1mo.setDate(jan4.getDate() - dow + 1);
+  return Math.max(1, Math.floor((now - w1mo) / (7*24*60*60*1000)) + 1);
+}
+
+function isToday(d) {
+  const n=new Date();
+  return d.getDate()===n.getDate() && d.getMonth()===n.getMonth() && d.getFullYear()===n.getFullYear();
+}
+
+function parseDateLocal(str) {
+  // Parse YYYY-MM-DD als lokales Datum, nicht UTC
+  const [y,m,d] = str.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function guessBauleiter(maStr) {
+  if (!maStr) return '';
+  const names = maStr.split(',').map(s=>s.trim()).filter(Boolean);
+  for (const n of names) {
+    const ma = alleMitarbeiter.find(m => m.name.toLowerCase() === n.toLowerCase()
+      || m.name.toLowerCase().startsWith(n.toLowerCase()));
+    if (ma && ma.bauleiter_name) return ma.bauleiter_name;
+  }
+  return '';
+}
+
+function showError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg; el.style.display = 'block';
+}
+function hideError() { document.getElementById('loginError').style.display = 'none'; }
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('active'); }
+  else { console.error('showScreen: element not found:', id); }
+}
+
+function setSyncBadge(state, text) {
+  const b = document.getElementById('syncBadge');
+  if (!b) return;
+  b.className = 'sync-badge' + (state==='saving'?' saving':state==='error'?' error':'');
+  b.textContent = text;
+}
+
+// ══ AUTH ═══════════════════════════════════════════════════
+function showLogin() {
+  document.getElementById('loginForm').style.display = 'flex';
+  document.getElementById('registerForm').style.display = 'none';
+  hideError();
+}
+function showRegister() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = 'flex';
+  hideError();
+}
+
+async function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const pw = document.getElementById('loginPassword').value;
+  if (!username || !pw) { showError('Bitte Benutzername und Passwort eingeben.'); return; }
+  hideError();
+
+  // Direkt gegen benutzer Tabelle prüfen
+  const { data, error } = await sb.from('benutzer')
+    .select('id,name,email,rolle,benutzername,betrieb_id,auth_id,betriebe(*)')
+    .eq('benutzername', username)
+    .eq('passwort_hash', pw)
+    .maybeSingle();
+
+  if (error || !data) { 
+    showError('Benutzername oder Passwort falsch.'); 
+    return; 
+  }
+
+  // Eingeloggt!
+  currentUser = { id: data.auth_id, email: data.email };
+  currentUserBenutzername = data.benutzername;
+  localStorage.setItem('wedo_login_time', Date.now().toString());
+  localStorage.setItem('wedo_user_id', data.id);
+  localStorage.setItem('wedo_betrieb_id', data.betrieb_id || '');
+  localStorage.setItem('wedo_benutzername', data.benutzername || '');
+
+  if (!data.betrieb_id) {
+    currentBenId = data.id;
+    showScreen('betriebAnlegenScreen');
+    return;
+  }
+
+  // Betrieb laden - falls Join nicht funktioniert hat, separat nachladen
+  let betrieb = data.betriebe;
+  if (!betrieb && data.betrieb_id) {
+    const { data: betriebData } = await sb.from('betriebe').select('*').eq('id', data.betrieb_id).single();
+    betrieb = betriebData;
+  }
+
+  if (!betrieb) {
+    currentBenId = data.id;
+    showScreen('betriebAnlegenScreen');
+    return;
+  }
+
+  currentBetrieb = betrieb;
+  currentBetriebId = data.betrieb_id;
+  data.betriebe = betrieb; // finishLogin braucht data.betriebe
+  await finishLogin(data);
+}
+
+async function doRegister() {
+  const betriebName = document.getElementById('regBetrieb').value.trim();
+  const plz = document.getElementById('regPlz').value.trim();
+  const stadt = document.getElementById('regStadt').value.trim();
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pw = document.getElementById('regPassword').value;
+  if (!betriebName || !name || !email || !pw) { showError('Bitte alle Pflichtfelder ausfüllen.'); return; }
+  if (pw.length < 6) { showError('Passwort muss mindestens 6 Zeichen haben.'); return; }
+  hideError();
+
+  // Prüfen ob Betrieb schon existiert
+  const { data: existingBetrieb } = await sb.from('betriebe').select('id').eq('name', betriebName).maybeSingle();
+  if (existingBetrieb) { showError('Ein Betrieb mit diesem Namen existiert bereits!'); return; }
+
+  // 1. Auth User anlegen
+  const { data: authData, error: authErr } = await sb.auth.signUp({ email, password: pw });
+
+  if (authErr) {
+    if (authErr.message.includes('rate limit') || authErr.message.includes('Rate limit')) {
+      showError('Zu viele Versuche — bitte 1 Stunde warten und nochmal versuchen.');
+      return;
+    }
+    if (authErr.message.includes('already registered') || authErr.message.includes('already been registered') || authErr.message.includes('User already registered')) {
+      // User existiert — direkt einloggen
+      const { data: ld, error: le } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (le) { showError('E-Mail bereits registriert. Bitte einloggen.'); showLogin(); return; }
+      await initApp(ld.user);
+      return;
+    }
+    showError('Registrierung fehlgeschlagen: ' + authErr.message);
+    return;
+  }
+
+  const user = authData.user;
+  if (!user) { showError('Registrierung fehlgeschlagen — bitte nochmal versuchen.'); return; }
+
+  // 2. Betrieb anlegen
+  const { data: betrieb, error: betriebErr } = await sb.from('betriebe')
+    .insert({ name: betriebName, plz, stadt })
+    .select().single();
+  if (betriebErr) { showError('Betrieb konnte nicht angelegt werden: ' + betriebErr.message); return; }
+
+  // 3. Benutzer anlegen
+  const { error: benErr } = await sb.from('benutzer').insert({
+    auth_id: user.id, betrieb_id: betrieb.id,
+    name, email, rolle: 'admin'
+  });
+  if (benErr) { showError('Benutzer konnte nicht angelegt werden: ' + benErr.message); return; }
+
+  // 4. Aktuelles Jahr anlegen
+  await sb.from('jahre').insert({ betrieb_id: betrieb.id, jahr: currentYear });
+
+  // 5. Direkt einloggen ohne E-Mail Bestätigung
+  const { data: loginData, error: loginErr } = await sb.auth.signInWithPassword({ email, password: pw });
+  if (loginErr) {
+    showError('Betrieb angelegt! Bitte jetzt mit deiner E-Mail einloggen.');
+    showLogin();
+    return;
+  }
+  await initApp(loginData.user);
+}
+
+async function doLogout() {
+  localStorage.removeItem('wedo_login_time');
+  localStorage.removeItem('wedo_user_id');
+  localStorage.removeItem('wedo_betrieb_id');
+  currentUser = null; currentBetrieb = null; currentBetriebId = null;
+  showScreen('loginScreen');
+}
+
+// ══ INIT ═══════════════════════════════════════════════════
+async function finishLogin(ben) {
+  currentBetrieb = ben.betriebe;
+  currentBetriebId = ben.betrieb_id;
+
+  // Mitarbeiter laden
+  const { data: maData } = await sb.from('mitarbeiter').select('*').eq('betrieb_id', currentBetriebId);
+  alleMitarbeiter = (maData || []).map(m => ({ ...m, bauleiter_name: '' }));
+  // Kurzformen berechnen: Nachname allein wenn eindeutig, sonst Nachname V.
+  alleMitarbeiter = alleMitarbeiter.map(m => {
+    const parts = (m.name||'').split(',');
+    const nachname = parts[0]?.trim()||m.name;
+    const vorname = parts[1]?.trim()||'';
+    const gleiche = alleMitarbeiter.filter(x => {
+      const xp = (x.name||'').split(',');
+      return xp[0]?.trim().toLowerCase() === nachname.toLowerCase() && x.id !== m.id;
+    });
+    const kurzform = (gleiche.length > 0 && vorname) ? `${nachname} ${vorname.charAt(0).toUpperCase()}.` : nachname;
+    return { ...m, kurzform };
+  });
+
+  // Bauleiter/Disponenten laden
+  const { data: blData, error: blErr } = await sb.from('benutzer').select('id,name,email,rolle,benutzername,betrieb_id,auth_id').eq('betrieb_id', currentBetriebId);
+  if (blErr) console.error('benutzer load error:', blErr);
+  alleBauleiter = blData || [];
+
+  // Fahrzeuge laden
+  const { data: fzData } = await sb.from('fahrzeuge').select('*').eq('betrieb_id', currentBetriebId);
+  alleFahrzeuge = (fzData || []).map(f => {
+    const disp = (blData||[]).find(b => b.id === f.disponent_id);
+    return { ...f, disponent_name: disp?.name||'' };
+  });
+
+  currentKW = getCurrentKW(selectedYear);
+
+  document.getElementById('kwHeaderBetrieb').textContent = currentBetrieb.name;
+  document.getElementById('kwHeaderUser').textContent = ben.name + ' · ' + ben.rolle;
+
+  showScreen('kwScreen');
+  await renderKWList();
+}
+
+async function initApp(user) {
+  // Legacy function - kept for compatibility
+  currentUser = user;
+  if (!localStorage.getItem('wedo_login_time')) {
+    localStorage.setItem('wedo_login_time', Date.now().toString());
+  }
+  const { data: ben } = await sb.from('benutzer').select('*, betriebe(*)').eq('auth_id', user.id).single();
+  if (!ben) { showError('Benutzer nicht gefunden.'); return; }
+  if (!ben.betrieb_id || !ben.betriebe) {
+    currentBenId = ben.id;
+    showScreen('betriebAnlegenScreen');
+    return;
+  }
+  currentBetrieb = ben.betriebe;
+  currentBetriebId = ben.betrieb_id;
+  await finishLogin(ben);
+}
+
+// ══ KW ÜBERSICHT ═══════════════════════════════════════════
+async function renderKWList() {
+  const ckw = getCurrentKW(selectedYear);
+  const dates52 = [];
+  for (let kw=1; kw<=52; kw++) {
+    const d = getKWDates(selectedYear, kw);
+    dates52.push({ kw, mo: d.mo.fmt, so: d.so.fmt });
+  }
+
+  // Jahre laden
+  const { data: jahreData } = await sb.from('jahre').select('*').eq('betrieb_id', currentBetriebId).order('jahr');
+  const jahre = (jahreData || []).map(j => j.jahr);
+  if (!jahre.length || !jahre.includes(selectedYear)) jahre.push(selectedYear);
+
+  let html = `
+  <div class="kw-hero">
+    <div class="kw-hero-title">${currentBetrieb.name}</div>
+    <div class="kw-hero-sub">Wochenplanung ${selectedYear} · ${52} Kalenderwochen</div>
+  </div>
+  <div class="kw-stats">
+    <div class="kw-stat"><div class="kw-stat-label">Aktuell</div><div class="kw-stat-value">KW ${ckw}</div></div>
+    <div class="kw-stat"><div class="kw-stat-label">Jahr</div><div class="kw-stat-value">${selectedYear}</div></div>
+    <div class="kw-stat"><div class="kw-stat-label">Mitarbeiter</div><div class="kw-stat-value">${alleMitarbeiter.length}</div></div>
+  </div>
+  <div class="kw-toolbar">
+    ${jahre.map(j => `<button class="kw-jahr-btn ${j===selectedYear?'active':'inactive'}" onclick="changeYear(${j})">${j}</button>`).join('')}
+    <button class="kw-jahr-btn inactive" onclick="addJahr()">+ Jahr</button>
+    <div class="kw-legend">
+      <div class="kw-legend-chip"><div class="legend-dot" style="background:#5cb85c"></div>Aktuelle KW</div>
+      <div class="kw-legend-chip"><div class="legend-dot" style="background:#1976D2"></div>Nächste KW</div>
+    </div>
+  </div>
+  <div class="kw-grid">`;
+
+  dates52.forEach(({ kw, mo, so }) => {
+    let cls = '';
+    let badge = '';
+    if (kw === ckw) { cls = 'aktuelle'; badge = '<span class="kw-badge">Aktuelle Woche</span>'; }
+    else if (kw === ckw+1) { cls = 'naechste'; badge = '<span class="kw-badge blau">Nächste Woche</span>'; }
+    else if (kw < ckw) { cls = 'vergangen'; }
+    html += `<div class="kw-card ${cls}" onclick="openKW(${kw})">
+      <div class="kw-card-head">
+        <div class="kw-card-title">KW ${kw}</div>
+        ${badge}
+      </div>
+      <div class="kw-card-range">${mo} – ${so}</div>
+    </div>`;
+  });
+
+  html += '</div>';
+  document.getElementById('kwContent').innerHTML = html;
+}
+
+function changeYear(year) {
+  selectedYear = year;
+  renderKWList();
+}
+
+async function addJahr() {
+  const val = prompt('Neues Jahr anlegen (z.B. 2027):');
+  const year = parseInt(val);
+  if (!year || year < 2000 || year > 2100) return;
+  await sb.from('jahre').upsert({ betrieb_id: currentBetriebId, jahr: year });
+  selectedYear = year;
+  await renderKWList();
+}
+
+function showKW() {
+  // Alle ausstehenden Speicherungen sofort ausführen
+  Object.keys(saveTimers).forEach(key => {
+    clearTimeout(saveTimers[key]);
+  });
+  // Alle kolonnen/tage die noch nicht gespeichert sind sofort speichern
+  const promises = [];
+  kolonnen.forEach(kol => {
+    Object.keys(kol.tage).forEach(dateStr => {
+      promises.push(saveEintrag(kol.id, dateStr));
+    });
+  });
+  Promise.all(promises).then(() => {
+    showScreen('kwScreen');
+  });
+}
+
+// ══ WOCHENPLANUNG ══════════════════════════════════════════
+async function openKW(kw) {
+  currentKW = kw;
+  selectedYear = selectedYear || new Date().getFullYear();
+  // Erst Screen zeigen, dann Elemente befüllen
+  showScreen('planScreen');
+  const dates = getKWDates(selectedYear, kw);
+  const kwEl = document.getElementById('planHeaderKW');
+  const dateEl = document.getElementById('planHeaderDate');
+  const contentEl = document.getElementById('planContent');
+  if (kwEl) kwEl.textContent = `KW ${kw} · ${selectedYear}`;
+  if (dateEl) dateEl.textContent = `${dates.mo.fmt} – ${dates.so.fmt}.${selectedYear}`;
+  if (contentEl) contentEl.innerHTML = '<div class="loading"><div class="spinner"></div>Lade Wochenplan...</div>';
+
+  // Bauleiter-Filter befüllen
+  const sel = document.getElementById('blFilter');
+  sel.innerHTML = '<option value="">Alle Bauleiter</option>';
+  alleBauleiter.forEach(b => {
+    const o = document.createElement('option'); o.value=b.name; o.textContent=b.name; sel.appendChild(o);
+  });
+
+  document.getElementById('planContent').innerHTML = '<div class="loading"><div class="spinner"></div>Lade Wochenplan...</div>';
+  await loadKolonnen(kw);
+  renderPlan();
+}
+
+async function loadKolonnen(kw) {
+  kolonnen = [];
+  const dates = getKWDates(selectedYear, kw);
+  const dateKeys = Object.values(dates).map(d => d.dateStr);
+
+  // Abwesenheiten dieser Woche laden
+  const kwStart = dateKeys[0];
+  const kwEnd = dateKeys[dateKeys.length - 1];
+  const { data: abwData } = await sb.from('abwesenheiten')
+    .select('id, datum, typ, mitarbeiter_id')
+    .eq('betrieb_id', currentBetriebId)
+    .gte('datum', kwStart)
+    .lte('datum', kwEnd);
+  abwesenheitenWoche = (abwData || []);
+
+  // Kolonnen dieser KW laden
+  const { data: kolData } = await sb.from('kolonnen')
+    .select('*')
+    .eq('betrieb_id', currentBetriebId)
+    .eq('kw', kw)
+    .eq('jahr', selectedYear);
+
+  if (!kolData || kolData.length === 0) { kolonnen = []; return; }
+
+  // Tageseinträge laden
+  const kolIds = kolData.map(k => k.id);
+  const { data: eintraege } = await sb.from('tages_eintraege')
+    .select('*')
+    .in('kolonne_id', kolIds)
+    .in('datum', dateKeys);
+
+  kolonnen = kolData.map(kol => {
+    const tage = {};
+    dateKeys.forEach(ds => {
+      const e = (eintraege||[]).find(e => e.kolonne_id===kol.id && e.datum===ds);
+      tage[ds] = { ma: e?.mitarbeiter||'', aufgabe: e?.aufgabe||'', fahrzeug: e?.fahrzeug||'', erledigt: e?.erledigt||false, eintrag_id: e?.id||null };
+    });
+    return { id: kol.id, col_id: kol.col_id, bauleiter_name: '', tage };
+  });
+}
+
+function getAbwesenheitenFuerTag(dateStr) {
+  const urlaub = abwesenheitenWoche.filter(a => a.datum===dateStr && a.typ==='U').map(a => {
+    const ma = alleMitarbeiter.find(m=>m.id===a.mitarbeiter_id);
+    return ma?.kurzform || a.mitarbeiter?.name || '';
+  }).filter(Boolean);
+  const krank = abwesenheitenWoche.filter(a => a.datum===dateStr && a.typ==='K').map(a => {
+    const ma = alleMitarbeiter.find(m=>m.id===a.mitarbeiter_id);
+    return ma?.kurzform || a.mitarbeiter?.name || '';
+  }).filter(Boolean);
+  return { urlaub, krank };
+}
+
+function visibleDayKeys() {
+  const dates = getKWDates(selectedYear, currentKW);
+  const base = ['mo','di','mi','do','fr'];
+  if (showSa) base.push('sa');
+  if (showSo) base.push('so');
+  return base.map(k => ({ key: k, ...dates[k] }));
+}
+
+function getFreeMA(dateStr) {
+  const filter = document.getElementById('blFilter')?.value || '';
+  const kols = filter ? kolonnen.filter(k=>k.bauleiter_name===filter) : kolonnen;
+  const used = kols.flatMap(k => (k.tage[dateStr]?.ma||'').split(',').map(s=>s.trim()).filter(Boolean));
+  const abwIds = abwesenheitenWoche.filter(a => a.datum===dateStr).map(a=>a.mitarbeiter_id);
+  return alleMitarbeiter
+    .filter(m => m.kurzform && m.kurzform !== 'undefined')
+    .filter(m => !abwIds.includes(m.id))
+    .filter(m => {
+      // Check both kurzform and partial name match
+      return !used.some(u => 
+        u === m.kurzform || 
+        u === m.name ||
+        m.kurzform?.toLowerCase().startsWith(u.toLowerCase()) ||
+        u.toLowerCase().startsWith(m.kurzform?.toLowerCase())
+      );
+    })
+    .map(m => m.kurzform);
+}
+
+function renderPlan() {
+  try {
+  const vdays = visibleDayKeys();
+  const filter = document.getElementById('blFilter')?.value || '';
+  const kols = filter ? kolonnen.filter(k=>k.bauleiter_name===filter) : kolonnen;
+
+  let html = '<div class="table-wrap"><table class="plan-table" id="mainPlanTable"><thead><tr>';
+  vdays.forEach((d,i) => {
+    const today = isToday(d.date);
+    html += `<th class="${today?'th-today':''}" style="${i===0?'border-radius:12px 0 0 0':''} ${i===vdays.length-1?'border-radius:0 12px 0 0':''}">
+      <div class="th-day">${d.short}</div>
+      <div class="th-date">${d.fmt}${today?' · Heute':''}</div>
+    </th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // ── Urlaub-Zeile ──
+  html += '<tr class="abw-row" id="rowUrlaub">';
+  vdays.forEach(d => {
+    const { urlaub } = getAbwesenheitenFuerTag(d.dateStr);
+    const isWE = d.key==='sa'||d.key==='so';
+    const urlaubText = urlaub.join(', ');
+    html += `<td class="abw-td urlaub-td ${isWE?'weekend-col':''}">
+      <div class="abw-label">☀️ Urlaub</div>
+      <textarea class="abw-field" id="urlaubField-${d.dateStr}"
+        placeholder="Name eingeben..."
+        oninput="autoGrow(this); onAbwChange('U','${d.dateStr}',this.value)"
+        onblur="saveAbwField('U','${d.dateStr}',this.value)"
+      >${urlaubText}</textarea>
+    </td>`;
+  });
+  html += '</tr>';
+
+  // ── Krank-Zeile ──
+  html += '<tr class="abw-row" id="rowKrank">';
+  vdays.forEach(d => {
+    const { krank } = getAbwesenheitenFuerTag(d.dateStr);
+    const isWE = d.key==='sa'||d.key==='so';
+    const krankText = krank.join(', ');
+    html += `<td class="abw-td krank-td ${isWE?'weekend-col':''}">
+      <div class="abw-label">🤒 Krank</div>
+      <textarea class="abw-field" id="krankField-${d.dateStr}"
+        placeholder="Name eingeben..."
+        oninput="autoGrow(this); onAbwChange('K','${d.dateStr}',this.value)"
+        onblur="saveAbwField('K','${d.dateStr}',this.value)"
+      >${krankText}</textarea>
+    </td>`;
+  });
+  html += '</tr>';
+
+  // ── Kolonnen ──
+  kols.forEach(kol => {
+    html += '<tr>';
+    vdays.forEach(d => {
+      const tg = kol.tage[d.dateStr] || { ma:'', aufgabe:'' };
+      const isWE = d.key==='sa'||d.key==='so';
+      const today = isToday(d.date);
+      const bl = kol.bauleiter_name || guessBauleiter(tg.ma);
+      html += `<td class="${isWE?'weekend-col':''} ${today?'today-col':''}">
+        <div class="cell-inner">
+          <div class="cell-top-row">
+            <div class="bauleiter-tag ${bl?'':'empty'}" id="bl-${kol.id}-${d.dateStr}">${bl||'Bauleiter'}</div>
+            <button class="del-btn" onclick="deleteKolonne('${kol.id}')" title="Kolonne löschen">✕</button>
+          </div>
+          <div class="field-lbl">Mitarbeiter</div>
+          <div class="ma-wrap">
+            <textarea class="ma-field" id="ma-${kol.id}-${d.dateStr}"
+              oninput="autoGrow(this); onMAChange('${kol.id}','${d.dateStr}',this.value)"
+              onblur="hideSug('${kol.id}','${d.dateStr}')"
+            >${tg.ma}</textarea>
+            <div class="sug-box hidden" id="sug-${kol.id}-${d.dateStr}"></div>
+          </div>
+          <div class="field-lbl">Objekt &amp; Aufgabe</div>
+          <textarea class="auf-field" id="auf-${kol.id}-${d.dateStr}"
+            oninput="autoGrow(this); onAufChange('${kol.id}','${d.dateStr}',this.value)"
+          >${tg.aufgabe}</textarea>
+          <div class="field-lbl">🚛 Fahrzeug <span style="color:#B0BEC5;font-weight:400">(optional)</span></div>
+          <div class="ma-wrap">
+            <textarea class="ma-field" id="fz-${kol.id}-${d.dateStr}"
+              oninput="autoGrow(this); onFzChange('${kol.id}','${d.dateStr}',this.value)"
+              onblur="hideFzSug('${kol.id}','${d.dateStr}')"
+              placeholder="Kennzeichen..."
+              style="min-height:28px"
+            >${tg.fahrzeug||''}</textarea>
+            <div class="sug-box hidden" id="fzsug-${kol.id}-${d.dateStr}"></div>
+          </div>
+          <div id="warn-${kol.id}-${d.dateStr}" style="display:none;margin-top:6px;background:#FFF9C4;border:1px solid #F9A825;border-radius:6px;padding:4px 8px;font-size:11px;color:#F57F17;font-weight:600"></div>
+        </div>
+      </td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += `<tr class="add-kol-row"><td colspan="${vdays.length}">
+    <button class="add-kol-btn" onclick="addKolonne()">+ Neue Kolonne anlegen</button>
+  </td></tr>`;
+
+  html += '<tr class="free-row">';
+  vdays.forEach(d => {
+    const free = getFreeMA(d.dateStr);
+    html += `<td id="free-${d.dateStr}">
+      <div class="free-title">Verfügbar</div>
+      <div class="free-names">${free.length
+        ? free.map(m=>`<span class="free-chip">${m}</span>`).join('')
+        : '<span style="color:#ccc">alle eingeplant</span>'}</div>
+    </td>`;
+  });
+  html += '</tr></tbody></table></div>';
+
+  document.getElementById('planContent').innerHTML = html;
+  document.querySelectorAll('textarea').forEach(autoGrow);
+
+  // Dynamische Zellenhöhen angleichen
+  setTimeout(equalizeRowHeights, 50);
+  // Doppelbuchungen prüfen
+  setTimeout(() => checkDoppelbuchung('all'), 150);
+  } catch(err) {
+    document.getElementById('planContent').innerHTML = '<div class="loading" style="color:#c0392b">Fehler beim Laden: ' + err.message + '</div>';
+    console.error('renderPlan error:', err);
+  }
+}
+
+function equalizeRowHeights() {
+  const table = document.getElementById('mainPlanTable');
+  if (!table) return;
+  
+  // Step 1: Reset all textarea heights and auto-grow
+  table.querySelectorAll('textarea').forEach(ta => {
+    ta.style.height = '28px';
+    ta.style.height = ta.scrollHeight + 'px';
+  });
+
+  // Step 2: Equalize each row
+  const rows = table.querySelectorAll('tbody tr');
+  rows.forEach(row => {
+    const cells = Array.from(row.querySelectorAll('td'));
+    if (!cells.length) return;
+    
+    // Reset cell heights
+    cells.forEach(td => { td.style.height = 'auto'; td.style.minHeight = ''; });
+    
+    // Get max height
+    let maxH = 0;
+    cells.forEach(td => {
+      const h = td.offsetHeight;
+      if (h > maxH) maxH = h;
+    });
+    
+    // Apply to all cells AND stretch textareas inside
+    if (maxH > 0) {
+      cells.forEach(td => {
+        td.style.height = maxH + 'px';
+        // Also stretch the aufgabe textarea to fill available space
+        const aufTa = td.querySelector('.auf-field');
+        if (aufTa) {
+          const otherH = td.querySelector('.ma-field')?.offsetHeight || 0;
+          const fzH = td.querySelector('.ma-field:last-of-type')?.offsetHeight || 0;
+          const labelH = Array.from(td.querySelectorAll('.field-lbl')).reduce((s,el) => s + el.offsetHeight, 0);
+          const available = maxH - otherH - labelH - 30;
+          if (available > 28) aufTa.style.height = available + 'px';
+        }
+      });
+    }
+  });
+}
+
+// ══ KOLONNE ACTIONS ════════════════════════════════════════
+async function addKolonne() {
+  setSyncBadge('saving', '⏳ Speichern...');
+  const col_id = 'col-' + Date.now();
+  const { data: kol, error } = await sb.from('kolonnen').insert({
+    betrieb_id: currentBetriebId, col_id, kw: currentKW, jahr: selectedYear
+  }).select().single();
+
+  if (error) { setSyncBadge('error', '✗ Fehler'); return; }
+
+  const dates = getKWDates(selectedYear, currentKW);
+  const tage = {};
+  Object.values(dates).forEach(d => { tage[d.dateStr] = { ma:'', aufgabe:'', erledigt:false, eintrag_id:null }; });
+  kolonnen.push({ id: kol.id, col_id, bauleiter_name: '', tage });
+  setSyncBadge('', '✓ Gespeichert');
+  renderPlan();
+
+  // Focus erste Zelle
+  setTimeout(() => {
+    const dates2 = getKWDates(selectedYear, currentKW);
+    const firstField = document.getElementById(`ma-${kol.id}-${dates2.mo.dateStr}`);
+    if (firstField) firstField.focus();
+  }, 50);
+}
+
+async function deleteKolonne(kolId) {
+  if (!confirm('Kolonne wirklich löschen? (Mo–Fr werden entfernt)')) return;
+  setSyncBadge('saving', '⏳ Löschen...');
+  await sb.from('tages_eintraege').delete().eq('kolonne_id', kolId);
+  await sb.from('kolonnen').delete().eq('id', kolId);
+  kolonnen = kolonnen.filter(k => k.id !== kolId);
+  setSyncBadge('', '✓ Gespeichert');
+  renderPlan();
+}
+
+async function alleZurFolgewoche() {
+  if (!confirm(`Alle ${kolonnen.length} Kolonnen in KW ${currentKW+1} übernehmen?`)) return;
+  setSyncBadge('saving', '⏳ Übertrage...');
+  const nextKW = currentKW + 1;
+  const nextDates = getKWDates(selectedYear, nextKW);
+
+  for (const kol of kolonnen) {
+    // Kolonne in nächster KW anlegen
+    const { data: newKol } = await sb.from('kolonnen').upsert({
+      betrieb_id: currentBetriebId, col_id: kol.col_id,
+      kw: nextKW, jahr: selectedYear, bauleiter_id: null
+    }, { onConflict: 'betrieb_id,col_id,kw,jahr' }).select().single();
+
+    if (!newKol) continue;
+
+    // Mitarbeiter übertragen, Aufgabe leer lassen
+    const dates = getKWDates(selectedYear, currentKW);
+    const dayKeys = ['mo','di','mi','do','fr'];
+    for (const dk of dayKeys) {
+      const srcDateStr = dates[dk].dateStr;
+      const dstDateStr = nextDates[dk].dateStr;
+      const tg = kol.tage[srcDateStr];
+      if (!tg?.ma) continue;
+      await sb.from('tages_eintraege').upsert({
+        betrieb_id: currentBetriebId, kolonne_id: newKol.id,
+        datum: dstDateStr, mitarbeiter: tg.ma, aufgabe: ''
+      }, { onConflict: 'kolonne_id,datum' });
+    }
+  }
+  setSyncBadge('', '✓ Übertragen!');
+  alert(`KW ${nextKW} wurde mit den Kolonnen befüllt!`);
+}
+
+// ══ LIVE EDIT ══════════════════════════════════════════════
+function onMAChange(kolId, dateStr, val) {
+  setTimeout(equalizeRowHeights, 100);
+  setTimeout(() => checkDoppelbuchung('all'), 200);
+  const kol = kolonnen.find(k=>k.id===kolId);
+  if (!kol) return;
+  if (!kol.tage[dateStr]) kol.tage[dateStr]={ma:'',aufgabe:'',fahrzeug:'',erledigt:false,eintrag_id:null};
+  kol.tage[dateStr].ma = val;
+  // Bauleiter live aktualisieren
+  const bl = kol.bauleiter_name || guessBauleiter(val);
+  const blEl = document.getElementById(`bl-${kolId}-${dateStr}`);
+  if (blEl) { blEl.textContent = bl||'Bauleiter'; blEl.className='bauleiter-tag'+(bl?'':' empty'); }
+  // Suggestions
+  showSug(document.getElementById(`ma-${kolId}-${dateStr}`), kolId, dateStr);
+  refreshFreeRow(dateStr);
+  checkDoppelbuchung(dateStr);
+  scheduleSave(kolId, dateStr);
+}
+
+function onAufChange(kolId, dateStr, val) {
+  const kol = kolonnen.find(k=>k.id===kolId);
+  if (!kol) return;
+  if (!kol.tage[dateStr]) kol.tage[dateStr]={ma:'',aufgabe:'',fahrzeug:'',erledigt:false,eintrag_id:null};
+  kol.tage[dateStr].aufgabe = val;
+  scheduleSave(kolId, dateStr);
+}
+
+function onFzChange(kolId, dateStr, val) {
+  const kol = kolonnen.find(k=>k.id===kolId);
+  if (!kol) return;
+  if (!kol.tage[dateStr]) kol.tage[dateStr]={ma:'',aufgabe:'',fahrzeug:'',erledigt:false,eintrag_id:null};
+  kol.tage[dateStr].fahrzeug = val;
+  // Show vehicle suggestions
+  const box = document.getElementById(`fzsug-${kolId}-${dateStr}`);
+  if (box && val.length > 0) {
+    const matches = alleFahrzeuge.filter(f => 
+      f.aktiv && (
+        f.kennzeichen.toLowerCase().includes(val.toLowerCase()) ||
+        (f.typ||'').toLowerCase().includes(val.toLowerCase())
+      )
+    );
+    if (matches.length) {
+      box.classList.remove('hidden');
+      box.innerHTML = matches.slice(0,5).map(f =>
+        `<span class="sug-chip" onmousedown="insertFz(event,'${kolId}','${dateStr}','${f.kennzeichen}')">${f.kennzeichen} <span style="color:#90A4AE">${f.typ||''}</span></span>`
+      ).join('');
+    } else { box.classList.add('hidden'); }
+  } else if (box) { box.classList.add('hidden'); }
+  scheduleSave(kolId, dateStr);
+}
+
+function hideFzSug(kolId, dateStr) {
+  setTimeout(() => {
+    const box = document.getElementById(`fzsug-${kolId}-${dateStr}`);
+    if (box) box.classList.add('hidden');
+  }, 150);
+}
+
+function insertFz(e, kolId, dateStr, kennzeichen) {
+  e.preventDefault();
+  const ta = document.getElementById(`fz-${kolId}-${dateStr}`);
+  if (ta) { ta.value = kennzeichen; onFzChange(kolId, dateStr, kennzeichen); autoGrow(ta); }
+  hideFzSug(kolId, dateStr);
+}
+
+// Debounced save — 1.5 Sekunden nach letzter Eingabe
+const saveTimers = {};
+function scheduleSave(kolId, dateStr) {
+  const key = kolId+dateStr;
+  clearTimeout(saveTimers[key]);
+  setSyncBadge('saving', '⏳ Speichern...');
+  saveTimers[key] = setTimeout(() => saveEintrag(kolId, dateStr), 1500);
+}
+
+async function saveEintrag(kolId, dateStr) {
+  const kol = kolonnen.find(k=>k.id===kolId);
+  if (!kol) return;
+  const tg = kol.tage[dateStr];
+  if (!tg) return;
+
+  const payload = {
+    betrieb_id: currentBetriebId, kolonne_id: kolId,
+    datum: dateStr, mitarbeiter: tg.ma, aufgabe: tg.aufgabe,
+    fahrzeug: tg.fahrzeug||null, erledigt: tg.erledigt||false
+  };
+
+  const { data, error } = await sb.from('tages_eintraege')
+    .upsert(payload, { onConflict: 'kolonne_id,datum' })
+    .select().single();
+
+  if (error) { 
+    console.error('saveEintrag error:', error);
+    setSyncBadge('error', '✗ Speichern fehlgeschlagen'); 
+    return; 
+  }
+  if (data) tg.eintrag_id = data.id;
+  setSyncBadge('', '✓ Gespeichert');
+}
+
+function refreshFreeRow(dateStr) {
+  // Free MA row
+  const cell = document.getElementById(`free-${dateStr}`);
+  if (cell) {
+    const free = getFreeMA(dateStr);
+    cell.querySelector('.free-names').innerHTML = free.length
+      ? free.map(m=>`<span class="free-chip">${m}</span>`).join('')
+      : '<span style="color:#ccc">alle eingeplant</span>';
+  }
+  // Urlaub row
+  const urlaubCell = document.getElementById(`urlaubNames-${dateStr}`);
+  if (urlaubCell) {
+    const { urlaub } = getAbwesenheitenFuerTag(dateStr);
+    urlaubCell.innerHTML = urlaub.length
+      ? urlaub.map(n=>`<span class="abw-chip u">${n}</span>`).join('')
+      : '<span class="abw-empty">—</span>';
+  }
+  // Krank row
+  const krankCell = document.getElementById(`krankNames-${dateStr}`);
+  if (krankCell) {
+    const { krank } = getAbwesenheitenFuerTag(dateStr);
+    krankCell.innerHTML = krank.length
+      ? krank.map(n=>`<span class="abw-chip k">${n}</span>`).join('')
+      : '<span class="abw-empty">—</span>';
+  }
+}
+
+// ══ SUGGESTIONS ════════════════════════════════════════════
+function showSug(ta, kolId, dateStr) {
+  const box = document.getElementById(`sug-${kolId}-${dateStr}`);
+  if (!box) return;
+  const parts = ta.value.split(',');
+  const last = parts[parts.length-1].trim().toLowerCase();
+  if (last.length < 1) { box.classList.add('hidden'); return; }
+  const alreadyIn = parts.slice(0,-1).map(s=>s.trim());
+  const matches = alleMitarbeiter
+    .filter(m => m.kurzform && (m.kurzform.toLowerCase().includes(last) || (m.name||'').toLowerCase().includes(last)) && !alreadyIn.includes(m.kurzform))
+    .map(m => m.kurzform);
+  if (!matches.length) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  box.innerHTML = matches.slice(0,8).map(m =>
+    `<span class="sug-chip" onmousedown="insertMA(event,'${kolId}','${dateStr}','${m}')">${m}</span>`
+  ).join('');
+}
+
+function hideSug(kolId, dateStr) {
+  setTimeout(() => {
+    const box = document.getElementById(`sug-${kolId}-${dateStr}`);
+    if (box) box.classList.add('hidden');
+  }, 150);
+}
+
+function insertMA(e, kolId, dateStr, name) {
+  e.preventDefault();
+  const ta = document.getElementById(`ma-${kolId}-${dateStr}`);
+  if (!ta) return;
+  const parts = ta.value.split(',');
+  parts[parts.length-1] = ' ' + name;
+  ta.value = parts.join(',').replace(/^\s*,\s*/,'').trimStart();
+  onMAChange(kolId, dateStr, ta.value);
+  autoGrow(ta);
+  hideSug(kolId, dateStr);
+}
+
+// ══ MISC ═══════════════════════════════════════════════════
+function toggleWE(day) {
+  if(day==='sa'){showSa=!showSa;document.getElementById('btnSa').classList.toggle('active',showSa);}
+  else{showSo=!showSo;document.getElementById('btnSo').classList.toggle('active',showSo);}
+  renderPlan();
+}
+function autoGrow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+
+async function saveBetriebAnlegen() {
+  const name = document.getElementById('neuBetriebName').value.trim();
+  const plz = document.getElementById('neuBetriebPlz').value.trim();
+  const stadt = document.getElementById('neuBetriebStadt').value.trim();
+  if (!name) { alert('Bitte Betriebsname eingeben.'); return; }
+  const { data: betrieb, error } = await sb.from('betriebe').insert({ name, plz, stadt }).select().single();
+  if (error) { alert('Fehler: ' + error.message); return; }
+  await sb.from('benutzer').update({ betrieb_id: betrieb.id }).eq('id', currentBenId);
+  currentBetrieb = betrieb;
+  currentBetriebId = betrieb.id;
+  const { data: ben } = await sb.from('benutzer').select('*,betriebe(*)').eq('id', currentBenId).single();
+  await finishLogin(ben);
+}
+
+// PW Modal
+function openPwModal(id, name, isMe) {
+  const neu = prompt(`Neues Passwort für ${name}:`);
+  if (!neu || neu.length < 6) { alert('Passwort muss mind. 6 Zeichen haben.'); return; }
+  sb.from('benutzer').update({ passwort_hash: neu }).eq('id', id).then(({ error }) => {
+    if (error) { alert('Fehler: ' + error.message); return; }
+    alert(`✅ Passwort für ${name} wurde geändert!`);
+  });
+}
+
+function checkDoppelbuchung(scope) {
+  const vdays = visibleDayKeys();
+  const days = scope === 'all' ? vdays : vdays.filter(d => d.dateStr === scope);
+
+  days.forEach(d => {
+    const dateStr = d.dateStr;
+    const { urlaub, krank } = getAbwesenheitenFuerTag(dateStr);
+    const abwNames = [...urlaub, ...krank]; // alle abwesenden Kurzformen
+
+    // Alle eingetragenen Namen pro Kolonne für diesen Tag sammeln
+    const nameProKolonne = {};
+    kolonnen.forEach(kol => {
+      const tg = kol.tage[dateStr] || { ma: '' };
+      const names = (tg.ma || '').split(',').map(s => s.trim()).filter(Boolean);
+      nameProKolonne[kol.id] = names;
+    });
+
+    // Alle Namen aller Kolonnen flach für Doppelbuchungs-Check
+    const alleNamen = []; // { name, kolId }
+    kolonnen.forEach(kol => {
+      (nameProKolonne[kol.id] || []).forEach(name => {
+        alleNamen.push({ name, kolId: kol.id });
+      });
+    });
+
+    // Pro Kolonne Warnungen berechnen
+    kolonnen.forEach(kol => {
+      const warnEl = document.getElementById(`warn-${kol.id}-${dateStr}`);
+      if (!warnEl) return;
+
+      const meineNamen = nameProKolonne[kol.id] || [];
+      const warnungen = [];
+
+      meineNamen.forEach(name => {
+        // Krank oder Urlaub?
+        const abw = abwNames.find(a => a === name);
+        if (abw) {
+          const { urlaub: u, krank: k } = getAbwesenheitenFuerTag(dateStr);
+          if (u.includes(name)) warnungen.push(`⚠️ ${name}: Urlaub`);
+          if (k.includes(name)) warnungen.push(`⚠️ ${name}: Krank`);
+        }
+        // Doppelbuchung in anderer Kolonne?
+        alleNamen.forEach(other => {
+          if (other.name === name && other.kolId !== kol.id) {
+            warnungen.push(`⚠️ ${name}: doppelt eingeplant`);
+          }
+        });
+      });
+
+      // Duplikate entfernen
+      const unique = [...new Set(warnungen)];
+      if (unique.length > 0) {
+        warnEl.style.display = 'block';
+        warnEl.innerHTML = unique.join('<br>');
+      } else {
+        warnEl.style.display = 'none';
+        warnEl.innerHTML = '';
+      }
+    });
+  });
+}
+
+function onAbwChange(typ, dateStr, val) {
+  // Live-Update der Abwesenheits-Anzeige in der Wochenplanung
+  // (wird beim blur gespeichert)
+}
+
+async function saveAbwField(typ, dateStr, val) {
+  const names = val.split(',').map(s => s.trim()).filter(Boolean);
+  await sb.from('abwesenheiten')
+    .delete()
+    .eq('betrieb_id', currentBetriebId)
+    .eq('datum', dateStr)
+    .eq('typ', typ);
+  for (const name of names) {
+    const ma = alleMitarbeiter.find(m => m.kurzform === name || m.name === name);
+    if (ma) {
+      await sb.from('abwesenheiten').insert({
+        betrieb_id: currentBetriebId,
+        mitarbeiter_id: ma.id,
+        datum: dateStr,
+        typ
+      });
+    }
+  }
+  // Abwesenheiten neu laden mit korrekten KW-Daten
+  const dates = getKWDates(selectedYear, currentKW);
+  const dateKeys = Object.values(dates).map(d => d.dateStr);
+  const kwStart = dateKeys[0];
+  const kwEnd = dateKeys[dateKeys.length - 1];
+  const { data: abwData } = await sb.from('abwesenheiten')
+    .select('id, datum, typ, mitarbeiter_id')
+    .eq('betrieb_id', currentBetriebId)
+    .gte('datum', kwStart)
+    .lte('datum', kwEnd);
+  abwesenheitenWoche = (abwData || []);
+  renderPlan();
+}
+
+
+// ══ STAMMDATEN ════════════════════════════════════════════
+async function showStammdaten() {
+  document.getElementById('sdBetriebName').textContent = currentBetrieb?.name || '';
+  showScreen('stammdatenScreen');
+  switchTab('ma');
+}
+
+function switchTab(tab) {
+  const tabs = ['ma','fuhrpark','admin','betrieb','urlaub'];
+  const ids  = ['MA','Fuhrpark','Admin','Betrieb','Urlaub'];
+  tabs.forEach((t,i) => {
+    const el = document.getElementById('sdTab'+ids[i]);
+    const btn = document.getElementById('tab'+ids[i]);
+    if (el) el.style.display = t===tab ? 'block' : 'none';
+    if (btn) btn.className = 'sd-tab' + (t===tab ? ' active' : '');
+  });
+  if (tab==='ma') loadMAList();
+  if (tab==='fuhrpark') loadFzList();
+  if (tab==='admin') loadAdminList();
+  if (tab==='betrieb') loadBetriebTab();
+  if (tab==='urlaub') renderUrlaubTab();
+}
+
+// ── MITARBEITER ─────────────────────────────────────────────
+async function loadMAList() {
+  const { data, error: maErr } = await sb.from('mitarbeiter')
+    .select('*')
+    .eq('betrieb_id', currentBetriebId)
+    .order('name');
+  if (maErr) { console.error('loadMAList error:', maErr); }
+  // Bauleiter-Namen separat laden
+  const maList = data||[];
+  alleMitarbeiter = maList.map(m => {
+    const bl = alleBauleiter.find(b => b.id === m.bauleiter_id);
+    return { ...m, bauleiter_name: bl?.name||'' };
+  });
+  // Kurzformen berechnen
+  alleMitarbeiter = alleMitarbeiter.map(m => {
+    const parts = (m.name||'').split(',');
+    const nachname = parts[0]?.trim()||m.name||'';
+    const vorname = parts[1]?.trim()||'';
+    const gleiche = alleMitarbeiter.filter(x => {
+      const xp = (x.name||'').split(',');
+      return xp[0]?.trim().toLowerCase() === nachname.toLowerCase() && x.id !== m.id;
+    });
+    const kurzform = (gleiche.length > 0 && vorname) 
+      ? `${nachname} ${vorname.charAt(0).toUpperCase()}.` 
+      : nachname;
+    return { ...m, kurzform };
+  });
+  renderMAList(alleMitarbeiter);
+}
+
+function renderMAList(list) {
+  document.getElementById('maCount').textContent = `${list.length} Mitarbeiter`;
+  if (!list.length) {
+    document.getElementById('maList').innerHTML = `
+      <div style="text-align:center;padding:40px;color:#90A4AE">
+        <div style="font-size:40px;margin-bottom:10px">👷</div>
+        Noch keine Mitarbeiter angelegt<br>
+        <button class="toolbar-btn tb-green" style="margin-top:14px" onclick="openMAModal()">+ Ersten Mitarbeiter anlegen</button>
+      </div>`;
+    return;
+  }
+  let html = `<table class="ma-table">
+    <thead><tr>
+      <th>Name</th><th>Disponent</th><th>Eintritt</th><th>Austritt</th><th>Status</th><th></th>
+    </tr></thead><tbody>`;
+  list.forEach(m => {
+    const ein = m.eintritt ? new Date(m.eintritt).toLocaleDateString('de-DE') : '—';
+    const aus = m.austritt ? new Date(m.austritt).toLocaleDateString('de-DE') : '—';
+    html += `<tr>
+      <td><strong>${m.name}</strong></td>
+      <td>${m.bauleiter_name || '<span style="color:#ccc">—</span>'}</td>
+      <td>${ein}</td><td>${aus}</td>
+      <td><span class="aktiv-badge ${m.aktiv?'ja':'nein'}">${m.aktiv?'✓ Aktiv':'✗ Inaktiv'}</span></td>
+      <td>
+        <button class="edit-btn" onclick="openMAModal('${m.id}')">✎</button>
+        <button class="edit-btn" style="color:#c0392b;border-color:#fde8e8" onclick="deleteMA('${m.id}')">✕</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('maList').innerHTML = html;
+}
+
+function filterMAList() {
+  const q = document.getElementById('maSearch').value.toLowerCase();
+  renderMAList(alleMitarbeiter.filter(m =>
+    m.name.toLowerCase().includes(q) || (m.bauleiter_name||'').toLowerCase().includes(q)
+  ));
+}
+
+function openMAModal(id=null) {
+  document.getElementById('maEditId').value = id||'';
+  document.getElementById('maModalTitle').textContent = id ? 'Mitarbeiter bearbeiten' : 'Mitarbeiter anlegen';
+  document.getElementById('maNachname').value = '';
+  document.getElementById('maVorname').value = '';
+  document.getElementById('maEintritt').value = '';
+  document.getElementById('maAustritt').value = '';
+  document.getElementById('maAktiv').checked = true;
+  const sel = document.getElementById('maBauleiter');
+  sel.innerHTML = '<option value="">— kein Disponent —</option>';
+  alleBauleiter.forEach(b => { const o=document.createElement('option'); o.value=b.id; o.textContent=b.name; sel.appendChild(o); });
+  if (id) {
+    const ma = alleMitarbeiter.find(m=>m.id===id);
+    if (ma) {
+      const nameParts = (ma.name||'').split(',');
+      document.getElementById('maNachname').value = nameParts[0]?.trim()||'';
+      document.getElementById('maVorname').value = nameParts[1]?.trim()||'';
+      document.getElementById('maEintritt').value = ma.eintritt||'';
+      document.getElementById('maAustritt').value = ma.austritt||'';
+      document.getElementById('maAktiv').checked = ma.aktiv;
+      if (ma.bauleiter_id) document.getElementById('maBauleiter').value = ma.bauleiter_id;
+    }
+  }
+  document.getElementById('maModal').classList.add('open');
+}
+function closeMAModal() { document.getElementById('maModal').classList.remove('open'); }
+
+function genKurzform(nachname, vorname) {
+  // Kurzform: Nachname + Vorname-Initial wenn Namensvettern vorhanden
+  if (!vorname) return nachname;
+  const gleicherNachname = alleMitarbeiter.filter(m => {
+    const parts = (m.name||'').split(',');
+    return parts[0].trim().toLowerCase() === nachname.toLowerCase() && m.id !== document.getElementById('maEditId').value;
+  });
+  if (gleicherNachname.length > 0) {
+    return `${nachname} ${vorname.charAt(0).toUpperCase()}.`;
+  }
+  return nachname;
+}
+
+async function saveMA() {
+  const id = document.getElementById('maEditId').value;
+  const nachname = document.getElementById('maNachname').value.trim();
+  const vorname = document.getElementById('maVorname').value.trim();
+  if (!nachname) { alert('Bitte Nachname eingeben'); return; }
+  
+  // Vollname: "Nachname, Vorname" — Kurzform wird beim Laden generiert
+  const name = vorname ? `${nachname}, ${vorname}` : nachname;
+  const kurzform = vorname ? `${nachname} ${vorname.charAt(0).toUpperCase()}.` : nachname;
+  
+  const payload = {
+    betrieb_id: currentBetriebId, 
+    name,           // "Gerber, Mario" — für Stammdaten
+    bauleiter_id: document.getElementById('maBauleiter').value || null,
+    eintritt: document.getElementById('maEintritt').value || null,
+    austritt: document.getElementById('maAustritt').value || null,
+    aktiv: document.getElementById('maAktiv').checked
+  };
+  let error;
+  if (id) {
+    const res = await sb.from('mitarbeiter').update(payload).eq('id', id);
+    error = res.error;
+  } else {
+    const res = await sb.from('mitarbeiter').insert(payload);
+    error = res.error;
+  }
+  if (error) { alert('Fehler beim Speichern: ' + error.message); return; }
+  closeMAModal();
+  await loadMAList();
+}
+
+async function deleteMA(id) {
+  if (!confirm('Mitarbeiter wirklich löschen?')) return;
+  await sb.from('mitarbeiter').delete().eq('id', id);
+  await loadMAList();
+}
+
+// ── FUHRPARK ────────────────────────────────────────────────
+
+async function loadFzList() {
+  const { data } = await sb.from('fahrzeuge')
+    .select('*')
+    .eq('betrieb_id', currentBetriebId)
+    .order('kennzeichen');
+  alleFahrzeuge = (data||[]).map(f => {
+    const disp = alleBauleiter.find(b => b.id === f.disponent_id);
+    return { ...f, disponent_name: disp?.name||'' };
+  });
+  renderFzList();
+}
+
+function renderFzList() {
+  const heute = new Date(); heute.setHours(0,0,0,0);
+  const warn30 = new Date(heute); warn30.setDate(heute.getDate()+30);
+
+  if (!alleFahrzeuge.length) {
+    document.getElementById('fzList').innerHTML = `
+      <div style="text-align:center;padding:40px;color:#90A4AE">
+        <div style="font-size:40px;margin-bottom:10px">🚛</div>
+        Noch keine Fahrzeuge angelegt<br>
+        <button class="toolbar-btn tb-green" style="margin-top:14px" onclick="openFzModal()">+ Erstes Fahrzeug anlegen</button>
+      </div>`;
+    return;
+  }
+
+  let html = `<table class="ma-table"><thead><tr>
+    <th>Kennzeichen</th><th>Typ</th><th>Disponent</th><th>TÜV</th><th>Status</th><th></th>
+  </tr></thead><tbody>`;
+
+  alleFahrzeuge.forEach(f => {
+    let tuevHtml = '—';
+    if (f.tuev_datum) {
+      const tuevDate = new Date(f.tuev_datum);
+      const fmt = tuevDate.toLocaleDateString('de-DE');
+      if (tuevDate < heute) {
+        tuevHtml = `<span style="color:#C0392B;font-weight:700">❌ ${fmt}</span>`;
+      } else if (tuevDate <= warn30) {
+        tuevHtml = `<span style="color:#F57F17;font-weight:700">⚠️ ${fmt}</span>`;
+      } else {
+        tuevHtml = `<span style="color:#2E7D32;font-weight:700">✅ ${fmt}</span>`;
+      }
+    }
+    html += `<tr>
+      <td><strong>${f.kennzeichen}</strong></td>
+      <td>${f.typ||'—'}</td>
+      <td>${f.disponent_name||'<span style="color:#ccc">—</span>'}</td>
+      <td>${tuevHtml}</td>
+      <td><span class="aktiv-badge ${f.aktiv?'ja':'nein'}">${f.aktiv?'✓ Aktiv':'✗ Inaktiv'}</span></td>
+      <td>
+        <button class="edit-btn" onclick="openFzModal('${f.id}')">✎</button>
+        <button class="edit-btn" style="color:#c0392b;border-color:#fde8e8" onclick="deleteFz('${f.id}')">✕</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('fzList').innerHTML = html;
+}
+
+function openFzModal(id=null) {
+  document.getElementById('fzEditId').value = id||'';
+  document.getElementById('fzModalTitle').textContent = id ? 'Fahrzeug bearbeiten' : 'Fahrzeug anlegen';
+  document.getElementById('fzKennzeichen').value = '';
+  document.getElementById('fzTyp').value = '';
+  document.getElementById('fzTuev').value = '';
+  document.getElementById('fzAktiv').checked = true;
+  const sel = document.getElementById('fzDisponent');
+  sel.innerHTML = '<option value="">— kein Disponent —</option>';
+  alleBauleiter.forEach(b => { const o=document.createElement('option'); o.value=b.id; o.textContent=b.name; sel.appendChild(o); });
+  if (id) {
+    const f = alleFahrzeuge.find(x=>x.id===id);
+    if (f) {
+      document.getElementById('fzKennzeichen').value = f.kennzeichen||'';
+      document.getElementById('fzTyp').value = f.typ||'';
+      document.getElementById('fzTuev').value = f.tuev_datum||'';
+      document.getElementById('fzAktiv').checked = f.aktiv;
+      if (f.disponent_id) document.getElementById('fzDisponent').value = f.disponent_id;
+    }
+  }
+  document.getElementById('fzModal').classList.add('open');
+}
+function closeFzModal() { document.getElementById('fzModal').classList.remove('open'); }
+
+async function saveFz() {
+  const id = document.getElementById('fzEditId').value;
+  const kennzeichen = document.getElementById('fzKennzeichen').value.trim();
+  if (!kennzeichen) { alert('Bitte Kennzeichen eingeben'); return; }
+  const payload = {
+    betrieb_id: currentBetriebId, kennzeichen,
+    typ: document.getElementById('fzTyp').value || null,
+    disponent_id: document.getElementById('fzDisponent').value || null,
+    tuev_datum: document.getElementById('fzTuev').value || null,
+    aktiv: document.getElementById('fzAktiv').checked
+  };
+  if (id) { await sb.from('fahrzeuge').update(payload).eq('id', id); }
+  else { await sb.from('fahrzeuge').insert(payload); }
+  closeFzModal();
+  await loadFzList();
+}
+
+async function deleteFz(id) {
+  if (!confirm('Fahrzeug wirklich löschen?')) return;
+  await sb.from('fahrzeuge').delete().eq('id', id);
+  await loadFzList();
+}
+
+// ── ADMINISTRATOREN ──────────────────────────────────────────
+async function loadAdminList() {
+  const { data } = await sb.from('benutzer')
+    .select('*').eq('betrieb_id', currentBetriebId).order('name');
+  alleBauleiter = data||[];
+  
+  // Benutzer einladen Button verstecken für Assistenten
+  const ichBin = (data||[]).find(b => b.benutzername === currentUserBenutzername);
+  const btn = document.getElementById('btnBenutzerEinladen');
+  if (btn) {
+    btn.style.display = ichBin?.rolle === 'assistent' ? 'none' : '';
+  }
+  
+  renderAdminList();
+}
+
+function renderAdminList() {
+  if (!alleBauleiter.length) {
+    document.getElementById('adminList').innerHTML = `
+      <div style="text-align:center;padding:40px;color:#90A4AE">
+        <div style="font-size:40px;margin-bottom:10px">👥</div>
+        Noch keine Benutzer eingeladen
+      </div>`;
+    return;
+  }
+  const rolleLabels = { admin:'Admin', disponent:'Disponent', assistent:'Assistent', bauleiter:'Disponent' };
+  const rolleClass = { admin:'admin', disponent:'', assistent:'assistent', bauleiter:'' };
+  const ichBin = alleBauleiter.find(b => b.benutzername === currentUserBenutzername);
+  const ichBinAdmin = ichBin?.rolle === 'admin';
+
+  let html = `<table class="ma-table"><thead><tr>
+    <th>Name</th><th>Benutzername</th><th>Rolle</th><th></th>
+  </tr></thead><tbody>`;
+  alleBauleiter.forEach(b => {
+    const label = rolleLabels[b.rolle]||b.rolle;
+    const cls = rolleClass[b.rolle]||'';
+    const isMe = b.benutzername === currentUserBenutzername;
+    const isAdmin = b.rolle === 'admin';
+    // Nur Admins dürfen bearbeiten, niemand darf Admins löschen außer sich selbst nicht
+    const kannBearbeiten = ichBinAdmin && !isMe;
+    const kannLoeschen = ichBinAdmin && !isMe && !isAdmin;
+    html += `<tr>
+      <td><strong>${b.name}</strong> ${isMe ? '<span style="background:#E3F2FD;color:#1565C0;font-size:10px;border-radius:4px;padding:1px 6px;font-weight:700">Du</span>' : ''}</td>
+      <td><span style="font-family:monospace;background:#f4f7fb;padding:2px 8px;border-radius:4px">${b.benutzername||'—'}</span></td>
+      <td><span class="rolle-badge ${cls}">${label}</span></td>
+      <td style="display:flex;gap:5px">
+        ${kannBearbeiten ? `<button class="edit-btn" onclick="openAdminModal('${b.id}')">✎ Rolle</button>` : ''}
+        ${kannLoeschen ? `<button class="edit-btn" style="color:#c0392b;border-color:#fde8e8" onclick="deleteAdmin('${b.id}','${b.name}')">✕</button>` : ''}
+        ${isMe || ichBinAdmin ? `<button class="edit-btn" style="color:#1565C0;border-color:#E3F2FD" onclick="openPwModal('${b.id}','${b.name}',${isMe})">🔑 ${isMe?'Mein PW':'PW'}</button>` : ''}
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('adminList').innerHTML = html;
+}
+
+function openAdminModal(id=null) {
+  const ichBin = alleBauleiter.find(b => b.benutzername === currentUserBenutzername);
+  const ichBinAdmin = ichBin?.rolle === 'admin';
+
+  // Assistent darf keine Benutzer anlegen
+  if (!ichBinAdmin && ichBin?.rolle === 'assistent') {
+    alert('Assistenten dürfen keine Benutzer anlegen!');
+    return;
+  }
+
+  document.getElementById('adminEditId').value = id||'';
+  document.getElementById('adminModalTitle').textContent = id ? 'Rolle ändern' : 'Benutzer einladen';
+  document.getElementById('adminName').value = '';
+  if (document.getElementById('adminUsername')) document.getElementById('adminUsername').value = '';
+  if (document.getElementById('adminPw')) document.getElementById('adminPw').value = '';
+
+  // Rolle Dropdown anpassen je nach eigener Rolle
+  const rolleSelect = document.getElementById('adminRolle');
+  rolleSelect.innerHTML = '';
+  if (ichBinAdmin) {
+    rolleSelect.innerHTML = `
+      <option value="admin">Admin</option>
+      <option value="disponent">Disponent</option>
+      <option value="assistent">Assistent</option>`;
+  } else {
+    // Disponent darf nur Disponent und Assistent anlegen
+    rolleSelect.innerHTML = `
+      <option value="disponent">Disponent</option>
+      <option value="assistent">Assistent</option>`;
+  }
+  rolleSelect.value = 'disponent';
+  if (id) {
+    const b = alleBauleiter.find(x=>x.id===id);
+    if (b) {
+      document.getElementById('adminName').value = b.name;
+      document.getElementById('adminRolle').value = b.rolle==='bauleiter'?'disponent':b.rolle;
+      // Hide username/pw fields when editing
+      if (document.getElementById('adminUsername')) document.getElementById('adminUsername').closest('.login-field').style.display = 'none';
+      if (document.getElementById('adminPw')) document.getElementById('adminPw').closest('.login-field').style.display = 'none';
+    }
+  } else {
+    if (document.getElementById('adminUsername')) document.getElementById('adminUsername').closest('.login-field').style.display = '';
+    if (document.getElementById('adminPw')) document.getElementById('adminPw').closest('.login-field').style.display = '';
+  }
+  document.getElementById('adminModal').classList.add('open');
+}
+function closeAdminModal() {
+  document.getElementById('adminModal').classList.remove('open');
+}
+
+async function deleteAdmin(id, name) {
+  if (!confirm(`${name} wirklich löschen? Der Benutzer verliert den Zugang zu WeDO Plan.`)) return;
+  const { error } = await sb.from('benutzer').delete().eq('id', id);
+  if (error) { alert('Fehler: ' + error.message); return; }
+  await loadAdminList();
+}
+
+async function saveAdmin() {
+  const id = document.getElementById('adminEditId').value;
+  const name = document.getElementById('adminName').value.trim();
+  const rolle = document.getElementById('adminRolle').value;
+  if (!name) { alert('Bitte Name eingeben'); return; }
+
+  if (id) {
+    // Nur Rolle + Name ändern
+    await sb.from('benutzer').update({ name, rolle }).eq('id', id);
+  } else {
+    // Neuen Benutzer anlegen - DIREKT in benutzer Tabelle, KEIN Supabase Auth!
+    const username = document.getElementById('adminUsername').value.trim();
+    const pw = document.getElementById('adminPw').value;
+    if (!username) { alert('Bitte Benutzername eingeben'); return; }
+    if (!pw || pw.length < 6) { alert('Bitte Passwort eingeben (mind. 6 Zeichen)'); return; }
+
+    const { error: insertErr } = await sb.from('benutzer').insert({
+      betrieb_id: currentBetriebId,
+      name,
+      email: username.toLowerCase() + '@wedo-plan.app',
+      rolle,
+      benutzername: username,
+      passwort_hash: pw
+    });
+    if (insertErr) { alert('Fehler: ' + insertErr.message); return; }
+    alert(`✅ ${name} wurde angelegt!\nBenutzername: ${username}\nPasswort: ${pw}`);
+  }
+  closeAdminModal();
+  await loadAdminList();
+}
+
+// ══ BETRIEB TAB ════════════════════════════════════════════
+async function loadBetriebTab() {
+  if (!currentBetriebId) return;
+  const { data } = await sb.from('betriebe').select('*').eq('id', currentBetriebId).single();
+  if (!data) return;
+  document.getElementById('betriebNameEdit').value = data.name || '';
+  document.getElementById('betriebStrasse').value = data.strasse || '';
+  document.getElementById('betriebPlz').value = data.plz || '';
+  document.getElementById('betriebStadt').value = data.stadt || '';
+}
+
+async function saveBetrieb() {
+  const name = document.getElementById('betriebNameEdit').value.trim();
+  const strasse = document.getElementById('betriebStrasse').value.trim();
+  const plz = document.getElementById('betriebPlz').value.trim();
+  const stadt = document.getElementById('betriebStadt').value.trim();
+  if (!name) { alert('Bitte Betriebsname eingeben.'); return; }
+  const { error } = await sb.from('betriebe').update({ name, strasse, plz, stadt }).eq('id', currentBetriebId);
+  if (error) { alert('Fehler: ' + error.message); return; }
+  currentBetrieb.name = name;
+  const msg = document.getElementById('betriebSaveMsg');
+  msg.style.display = 'block';
+  setTimeout(() => msg.style.display = 'none', 2000);
+}
+
+// ══ URLAUB & KRANK TAB ═════════════════════════════════════
+async function renderUrlaubTab() {
+  const jahr = parseInt(document.getElementById('urlaubJahrSelect').value);
+  const container = document.getElementById('urlaubList');
+  
+  // Merken welche Panels offen sind
+  const offenePanel = [];
+  document.querySelectorAll('[id^="ma_"]').forEach(el => {
+    if (el.style.display !== 'none') offenePanel.push(el.id);
+  });
+
+  container.innerHTML = '<div style="color:#888;padding:20px">Lade...</div>';
+
+  const { data: abw } = await sb.from('abwesenheiten')
+    .select('*')
+    .eq('betrieb_id', currentBetriebId)
+    .gte('datum', `${jahr}-01-01`)
+    .lte('datum', `${jahr}-12-31`);
+  const abwesenheiten = abw || [];
+
+  const { data: mitarbeiter } = await sb.from('mitarbeiter')
+    .select('id,name,aktiv')
+    .eq('betrieb_id', currentBetriebId)
+    .eq('aktiv', true)
+    .order('name');
+
+  if (!mitarbeiter || mitarbeiter.length === 0) {
+    container.innerHTML = '<div style="color:#888;padding:20px">Keine Mitarbeiter gefunden.</div>';
+    return;
+  }
+
+  const monate = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+  let html = '';
+  for (const ma of mitarbeiter) {
+    const maAbw = abwesenheiten.filter(x => x.mitarbeiter_id === ma.id);
+    const urlaubTage = maAbw.filter(x => x.typ === 'U').length;
+    const krankTage = maAbw.filter(x => x.typ === 'K').length;
+
+    html += `<div style="background:#fff;border-radius:10px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,0.08);overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;background:#f8f9fa" onclick="toggleMAUrlaub('ma_${ma.id}')">
+        <div style="font-size:15px;font-weight:700;color:#1e2b39">${ma.name}</div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <span style="font-size:13px;color:#F57F17">🌴 ${urlaubTage} Urlaubstage</span>
+          <span style="font-size:13px;color:#C62828">🤒 ${krankTage} Krankheitstage</span>
+          <span style="font-size:18px;color:#888" id="arrow_${ma.id}">▶</span>
+        </div>
+      </div>
+      <div id="ma_${ma.id}" style="display:none;padding:0 18px 14px">`;
+
+    for (let m = 0; m < 12; m++) {
+      const tageImMonat = new Date(jahr, m + 1, 0).getDate();
+      const monatAbw = maAbw.filter(x => x.datum && x.datum.startsWith(`${jahr}-${String(m+1).padStart(2,'0')}`));
+      const monatU = monatAbw.filter(x => x.typ === 'U').length;
+      const monatK = monatAbw.filter(x => x.typ === 'K').length;
+
+      html += `<div style="margin-top:12px">
+        <div style="font-size:12px;font-weight:700;color:#546E7A;margin-bottom:6px;display:flex;justify-content:space-between">
+          <span>${monate[m].toUpperCase()}</span>
+          <span style="font-weight:400;color:#888">${monatU > 0 ? `🌴 ${monatU}` : ''} ${monatK > 0 ? `🤒 ${monatK}` : ''}</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:3px">`;
+
+      for (let t = 1; t <= tageImMonat; t++) {
+        const datum = `${jahr}-${String(m+1).padStart(2,'0')}-${String(t).padStart(2,'0')}`;
+        const d = new Date(jahr, m, t);
+        const wt = d.getDay();
+        const isWE = wt === 0 || wt === 6;
+        const a = maAbw.find(x => x.datum === datum);
+        const typ = a ? a.typ : '';
+        const bg = typ === 'U' ? '#FFF176' : typ === 'K' ? '#EF9A9A' : isWE ? '#f0f0f0' : '#e8edf1';
+        const textColor = typ ? '#333' : '#999';
+
+        html += `<div onclick="toggleAbwesenheit('${ma.id}','${datum}','${typ}')"
+          title="${datum}"
+          style="width:28px;height:28px;border-radius:4px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:${isWE ? 'default' : 'pointer'};color:${textColor};border:1px solid ${typ ? '#ccc' : '#ddd'}">
+          ${typ || t}
+        </div>`;
+      }
+      html += `</div></div>`;
+    }
+    html += `</div></div>`;
+  }
+  container.innerHTML = html;
+
+  // Offene Panels wiederherstellen
+  offenePanel.forEach(id => {
+    const el = document.getElementById(id);
+    const maId = id.replace('ma_', '');
+    const arrow = document.getElementById('arrow_' + maId);
+    if (el) { el.style.display = 'block'; }
+    if (arrow) { arrow.textContent = '▼'; }
+  });
+}
+
+function toggleMAUrlaub(id) {
+  const el = document.getElementById(id);
+  const maId = id.replace('ma_', '');
+  const arrow = document.getElementById('arrow_' + maId);
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    arrow.textContent = '▼';
+  } else {
+    el.style.display = 'none';
+    arrow.textContent = '▶';
+  }
+}
+
+async function toggleAbwesenheit(maId, datum, aktuellerTyp) {
+  const d = new Date(datum);
+  if (d.getDay() === 0 || d.getDay() === 6) return;
+  const reihenfolge = ['', 'U', 'K'];
+  const naechster = reihenfolge[(reihenfolge.indexOf(aktuellerTyp) + 1) % reihenfolge.length];
+  
+  // Erst immer löschen
+  await sb.from('abwesenheiten')
+    .delete()
+    .eq('mitarbeiter_id', maId)
+    .eq('datum', datum)
+    .eq('betrieb_id', currentBetriebId);
+  
+  // Dann neu einfügen wenn nötig
+  if (naechster !== '') {
+    const { error } = await sb.from('abwesenheiten')
+      .insert({ mitarbeiter_id: maId, datum, typ: naechster, betrieb_id: currentBetriebId });
+    if (error) console.error('Abwesenheit insert error:', error);
+  }
+  renderUrlaubTab();
+}
+
+
+
+</script>
+</body>
+</html>
